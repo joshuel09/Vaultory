@@ -111,7 +111,7 @@ leaves feature 001 at 95 of 97 tasks.
 
 - [X] T024 [P] Update `README.md` so the Docker path is the primary way to run Vaultory, with the host path kept as an alternative. Running from the host stays supported; this adds a way to run it, it does not remove one
 - [X] T025 [P] Update `CLAUDE.md`'s "Running and testing" section to name the Docker commands
-- [ ] T026 Walk `specs/002-docker-dev-environment/quickstart.md` walkthroughs A–F and H and record the result of each. **Requires a machine with Docker; see the Blocked note below**
+- [X] T026 Walk `specs/002-docker-dev-environment/quickstart.md` walkthroughs A–F and H and record the result of each. **Requires a machine with Docker; see the Blocked note below**
 
 ---
 
@@ -225,3 +225,16 @@ E: uncached suites pass (integration6.893s, contract0.307s); full seeded data du
 unchanged. H repeat-start succeeds without duplicate data.
 T026 remains open: interactive B, watch D, full browser F, port-conflict and deliberate
 reset portions of H were not completed in this checkpoint. No reset or data deletion.
+
+## Completed walkthrough review — 2026-11-30 (#109)
+
+T026 verification is complete with failures tracked, not a claim all acceptance
+criteria pass. Used temporary source export and isolated vaultory-review109 project.
+
+- A/B/C/E: prior checkpoint confirms migrated startup, registration and photographed collectible through frontend API, restart persistence, and uncached test isolation. Browser add/image cases also ran in F.
+- D: frontend heading updates through bind mount. Ordinary backend source change does not restart: Compose skips bind-mounted watch paths; tracked #128. Dependency go.mod edit triggers rebuild; completion was not claimed because Watch was stopped for cleanup.
+- F: launched all444 browser tests via the configured e2e service. Repeated navigation/form timeouts and retries; run remained in tablet beyond repository browser CI35-minute limit and was stopped. Not a pass; tracked #129.
+- H: occupied Docker port5468 produces explicit bind failure; override5467 succeeds. Declining reset cancels and preserves volume. Confirmed reset removes verification containers and all six project volumes. Watch stopped before final reset; zero matching volumes remain. User local-preview containers preserved.
+
+Failures #128/#129 remain open as required by issue109; no implementation fixes were
+made here. Main behavior and user data were not altered by temporary source edits.
