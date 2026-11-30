@@ -56,7 +56,7 @@ every subsequent build is slow and ships files it should not.
 - [X] T006 Create `compose.yaml` at the repository root with the `postgres` service under the `dev` profile: PostgreSQL 17, a named volume for its data, a `pg_isready` health check, and its published port read from `${VAULTORY_DB_PORT:-5432}` (FR-006, FR-009)
 - [X] T007 Add the `migrate` one-shot service to `compose.yaml` using the official `migrate/migrate` image, mounting `backend/migrations`, depending on `postgres` with `condition: service_healthy`, running `up` and exiting (FR-002, FR-005)
 - [X] T008 Delete the superseded `docker-compose.yml`. Leaving both invites a developer to run the old one and get PostgreSQL alone, which is the confusion this feature exists to remove
-- [ ] T009 **UNVERIFIED (no Docker daemon here)** — statically verified instead: `compose.yaml` parses, and the service graph was asserted against FR-002, FR-006, FR-009, FR-010, and FR-015. `docker compose config` still needs running.  Verify the compose file parses and the service graph is what the plan describes, with `docker compose config --profile dev`
+- [X] T009 Compose config and service dependency graph verified with Docker on 2026-11-29 (#109): PostgreSQL healthy before migration; successful migration before backend; frontend depends on backend.
 
 **Checkpoint**: A migrated database can be brought up on its own.
 
@@ -79,7 +79,7 @@ command; the collection view loads and a collectible can be added.
 - [X] T014 [US1] Add the `frontend` service to `compose.yaml` under the `dev` profile, built from `frontend/Dockerfile.dev`, with `VAULTORY_BACKEND_ORIGIN` pointing at the backend service so the `/api/*` rewrite resolves inside the Compose network
 - [X] T015 [US1] Add `develop.watch` rules to the backend and frontend services: `action: sync` for source paths, `action: rebuild` for `go.mod`, `go.sum`, and `package.json` (FR-010, SC-004)
 - [X] T016 [US1] Write the root `Makefile` with `up`, `watch`, `down`, `logs`, and `reset`. `down` must keep volumes and `reset` must remove them, and the difference must be obvious enough that nobody runs the second by accident (FR-007, FR-012)
-- [ ] T017 [US1] Confirm the development collectors are seeded through the containerised migration path, and that a second `make up` neither duplicates them nor fails on already-applied migrations (FR-004, FR-005)
+- [X] T017 Seeded collectors superseded by feature004 registration. Verified registration through containerized stack, migrations through14, second make up succeeds without duplicating the fixture account/collectible (2026-11-29, #109).
 
 **Checkpoint**: `make up` yields a working Vaultory with no host toolchain.
 
@@ -100,7 +100,7 @@ integration, contract, and end-to-end suites execute and report results.
 - [X] T020 [US2] Add the `backend-test` service under the `test` profile, running `go test ./tests/unit/...` and `go test -tags=integration ./tests/integration/... ./tests/contract/...` with `VAULTORY_TEST_DATABASE_URL` pointing at `postgres-test`. **It must be impossible to point this at the development database** — the integration harness truncates tables between tests and would delete a developer's collection without warning (FR-015)
 - [X] T021 [US2] Add the `e2e` service under the `e2e` profile, using the official Playwright image pinned to the version in `frontend/package.json`, with `VAULTORY_BASE_URL` pointing at the running frontend service (FR-014)
 - [X] T022 [US2] Add `test` and `test-e2e` targets to the `Makefile`, each propagating the container's exit code so a failing suite fails the command (FR-016)
-- [ ] T023 [US2] Verify a test run leaves the development database untouched, using the before-and-after count from `quickstart.md` walkthrough E (SC-008)
+- [X] T023 Verified uncached unit/integration/contract run leaves a populated verification development database unchanged: full data dumps match excluding random pg_dump restriction markers (2026-11-29, #109).
 
 **Checkpoint**: The integration, contract, and end-to-end suites are runnable — closing the gap that
 leaves feature 001 at 95 of 97 tasks.
@@ -111,7 +111,7 @@ leaves feature 001 at 95 of 97 tasks.
 
 - [X] T024 [P] Update `README.md` so the Docker path is the primary way to run Vaultory, with the host path kept as an alternative. Running from the host stays supported; this adds a way to run it, it does not remove one
 - [X] T025 [P] Update `CLAUDE.md`'s "Running and testing" section to name the Docker commands
-- [ ] T026 Walk `specs/002-docker-dev-environment/quickstart.md` walkthroughs A–F and H and record the result of each. **Requires a machine with Docker; see the Blocked note below**
+- [X] T026 Walk `specs/002-docker-dev-environment/quickstart.md` walkthroughs A–F and H and record the result of each. **Requires a machine with Docker; see the Blocked note below**
 
 ---
 
@@ -214,3 +214,27 @@ T033, T036, T037.
 - [X] T037 Update the US3 section of `quickstart.md`: the new expected sizes, and a non-root check that works on an image with no shell or `id` binary, per FR-018, SC-006 (partial)
 - [X] T038 Name SC-006's measuring command, not just its unit, in `spec.md` and `quickstart.md` — `docker export "$(docker create <image>)" | wc -c` — since `docker history` and `docker image inspect` give different numbers for the same image (198.4 and 259.5 MB against 191.1 MB), per SC-006, review of #53 (partial)
 - [X] T039 Record the first real frontend figure, 191.1 MB on arm64, in `quickstart.md` and `research.md`, labelled with its architecture, and leave x86-64 marked unmeasured, per SC-006, SC-007, review of #53 (partial)
+
+## Docker walkthrough checkpoint — 2026-11-29 (#109)
+
+Separate project `vaultory-review109`, ports3069/5469/8099/8069; user preview untouched.
+A: stack builds, migrates through14 and serves HTTP200. B: registered, uploaded a
+photograph and added a collectible through frontend-origin API (browser path not
+claimed). C: down/up preserves account, collectible and authenticated image fetch.
+E: uncached suites pass (integration6.893s, contract0.307s); full seeded data dump
+unchanged. H repeat-start succeeds without duplicate data.
+T026 remains open: interactive B, watch D, full browser F, port-conflict and deliberate
+reset portions of H were not completed in this checkpoint. No reset or data deletion.
+
+## Completed walkthrough review — 2026-11-30 (#109)
+
+T026 verification is complete with failures tracked, not a claim all acceptance
+criteria pass. Used temporary source export and isolated vaultory-review109 project.
+
+- A/B/C/E: prior checkpoint confirms migrated startup, registration and photographed collectible through frontend API, restart persistence, and uncached test isolation. Browser add/image cases also ran in F.
+- D: frontend heading updates through bind mount. Ordinary backend source change does not restart: Compose skips bind-mounted watch paths; tracked #128. Dependency go.mod edit triggers rebuild; completion was not claimed because Watch was stopped for cleanup.
+- F: launched all444 browser tests via the configured e2e service. Repeated navigation/form timeouts and retries; run remained in tablet beyond repository browser CI35-minute limit and was stopped. Not a pass; tracked #129.
+- H: occupied Docker port5468 produces explicit bind failure; override5467 succeeds. Declining reset cancels and preserves volume. Confirmed reset removes verification containers and all six project volumes. Watch stopped before final reset; zero matching volumes remain. User local-preview containers preserved.
+
+Failures #128/#129 remain open as required by issue109; no implementation fixes were
+made here. Main behavior and user data were not altered by temporary source edits.
