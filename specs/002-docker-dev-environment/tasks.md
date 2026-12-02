@@ -238,3 +238,8 @@ criteria pass. Used temporary source export and isolated vaultory-review109 proj
 
 Failures #128/#129 remain open as required by issue109; no implementation fixes were
 made here. Main behavior and user data were not altered by temporary source edits.
+
+## Compose Watch repair (#128)
+
+- [X] T040 Remove backend source bind mount so sync+restart monitors Go edits; preserve caches and image volumes. Keep frontend bind-mounted hot reload; remove redundant sync.
+- [ ] T041 Verify backend sync/restart without image rebuild, frontend hot reload, dependency rebuild and required CI in isolation.
