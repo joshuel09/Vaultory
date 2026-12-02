@@ -238,3 +238,10 @@ criteria pass. Used temporary source export and isolated vaultory-review109 proj
 
 Failures #128/#129 remain open as required by issue109; no implementation fixes were
 made here. Main behavior and user data were not altered by temporary source edits.
+
+## Compose Watch repair (#128)
+
+- [X] T040 Remove backend source bind mount so sync+restart monitors Go edits; preserve caches and image volumes. Keep frontend bind-mounted hot reload; remove redundant sync.
+- [X] T041 Verify backend sync/restart without image rebuild, frontend hot reload, dependency rebuild and required CI in isolation.
+
+Verified2026-12-02: isolated export and project vaultory-review128. Backend edit synced/restarted with identical container/image IDs and new StartedAt/startup marker. Frontend heading changed via hot reload. go.mod edit rebuilt image and recreated/restarted backend. No skipped-bind-mount warning after fix. Required CI passed on ce7c1be; final head gates remain required. Verification stack stopped; user preview untouched.

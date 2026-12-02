@@ -131,7 +131,6 @@ services:
     ports:
       - "${VAULTORY_BACKEND_PORT:-8080}:8080"
     volumes:
-      - ./backend:/app
       # Uploaded images on a named volume. Without this, every rebuild would orphan every image
       # row in the database — rows pointing at bytes that no longer exist (FR-006).
       - imagestore:/var/lib/vaultory/images
@@ -213,13 +212,7 @@ services:
       - frontend_next_cache:/app/.next
     develop:
       watch:
-        - action: sync
-          path: ./frontend
-          target: /app
-          ignore:
-            - node_modules/
-            - .next/
-            - tests/e2e/
+        # Source is bind-mounted; Next handles hot reload. Watch rebuilds dependencies only.
         - action: rebuild
           path: ./frontend/package.json
 

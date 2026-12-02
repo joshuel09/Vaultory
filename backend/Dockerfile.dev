@@ -1,7 +1,7 @@
 # Development image for the Go service.
 #
 # Deliberately not multi-stage and deliberately not optimised: it carries the toolchain, the source
-# is mounted over it, and `go run` compiles on start. The production image is a separate file
+# is copied and synced by Compose Watch; `go run` compiles on start. The production image is a separate file
 # (backend/Dockerfile) — one file trying to be both is how a compiler ends up in a shipped image.
 
 FROM golang:1.26-bookworm
