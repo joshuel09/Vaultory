@@ -34,6 +34,9 @@ one-stack-per-checkout:
 	else \
 		[ -f "$(CURDIR)/.git" ] || exit 0; \
 	fi; \
+	vaultory_project=; vaultory_config=$$($(COMPOSE) config --format yaml 2>/dev/null) && \
+		vaultory_project=$$(printf '%s\n' "$$vaultory_config" | sed -n 's/^name: //p'); \
+	if [ -n "$$vaultory_project" ] && [ "$$vaultory_project" != "vaultory" ]; then exit 0; fi; \
 	{ \
 		echo "This is a linked worktree, and compose.yaml pins one project name, so this would"; \
 		echo "drive the main checkout's containers and its development database — not a stack"; \

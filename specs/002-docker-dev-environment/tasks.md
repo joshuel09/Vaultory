@@ -245,3 +245,8 @@ made here. Main behavior and user data were not altered by temporary source edit
 - [X] T041 Verify backend sync/restart without image rebuild, frontend hot reload, dependency rebuild and required CI in isolation.
 
 Verified2026-12-02: isolated export and project vaultory-review128. Backend edit synced/restarted with identical container/image IDs and new StartedAt/startup marker. Frontend heading changed via hot reload. go.mod edit rebuilt image and recreated/restarted backend. No skipped-bind-mount warning after fix. Required CI passed on ce7c1be; final head gates remain required. Verification stack stopped; user preview untouched.
+
+## Worktree project resolution (#131; CodeRabbit PR88)
+
+- [X] T042 Recognize a successfully resolved, distinct Compose project from .env in the worktree guard, without sourcing .env or logging expanded configuration. Keep failed configuration and the shared default refused.
+- [X] T043 Verify default, isolated .env, shared-name .env and invalid-name decisions with real Compose config and simulated linked-worktree Git metadata, without invoking destructive targets.

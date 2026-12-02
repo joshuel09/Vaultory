@@ -223,3 +223,10 @@ and refuses to start with development identity enabled.
 - Kubernetes or any orchestrator beyond Compose
 - Production secret management
 - Changes to Vaultory's collector-facing behaviour
+
+### Linked worktree project resolution
+
+A linked worktree may explicitly isolate its Compose project through either the
+shell environment or a Compose-supported configuration source such as `.env`.
+When resolving the latter, failed configuration and the shared `vaultory` default
+must remain refused. Configuration text must not be executed or printed by the guard.
