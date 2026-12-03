@@ -250,3 +250,8 @@ Verified2026-12-02: isolated export and project vaultory-review128. Backend edit
 
 - [X] T042 Recognize a successfully resolved, distinct Compose project from .env in the worktree guard, without sourcing .env or logging expanded configuration. Keep failed configuration and the shared default refused.
 - [X] T043 Verify default, isolated .env, shared-name .env and invalid-name decisions with real Compose config and simulated linked-worktree Git metadata, without invoking destructive targets.
+
+## Browser runtime bound (#129)
+
+- [X] T044 Apply the browser workflow35-minute global budget to local Playwright runs. Preserve per-test timeouts, assertions and retry reporting; expiry fails the suite.
+- [ ] T045 Investigate development compilation delays and obtain a full passing development-stack suite within the bound. This remains unresolved; a timeout guard is not a performance fix.
