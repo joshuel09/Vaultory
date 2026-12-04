@@ -255,3 +255,5 @@ Verified2026-12-02: isolated export and project vaultory-review128. Backend edit
 
 - [X] T044 Apply the browser workflow35-minute global budget to local Playwright runs. Preserve per-test timeouts, assertions and retry reporting; expiry fails the suite.
 - [ ] T045 Investigate development compilation delays and obtain a full passing development-stack suite within the bound. This remains unresolved; a timeout guard is not a performance fix.
+
+- [X] T046 Add and exercise a repeatable public-page header probe with request timeouts and a loop budget, requiring all200 responses. Record valid migrated-database baseline without inferring authenticated/browser performance. T045 remains open.
