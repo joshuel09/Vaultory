@@ -332,3 +332,24 @@ No images were pushed. amd64 frontend build used emulation; no native x86-64
 runtime or size claim is made. CI was not expanded: this verification performs
 foreign-architecture dependency installation and a full Next.js build, so it is
 not a cheap addition to every Dockerfile PR.
+
+### Bounded development-page diagnosis (#129)
+
+With a disposable migrated database and the frontend's restricted auth role configured:
+
+```bash
+python3 scripts/probe-dev-pages.py --url http://localhost:3000
+```
+
+This optional diagnostic uses Python's standard library, a60-second loop budget and
+at most10-second request timeouts. It sends no credentials/cookies, reports response
+header timing only, and fails unless all8 requests across two cycles return200.
+It does not measure hydration, authenticated collection routes, or browser concurrency.
+It is not a replacement for Playwright or evidence that issue129 is fixed.
+
+On2026-12-05 a properly migrated isolated stack returned200 for all8 manual requests.
+Cold full-response times for four public pages were0.39–6.62s; warm times0.03–0.19s.
+The standalone probe without a database from the earlier session was invalid and is
+not used for comparison. The reusable header-only probe passed against this healthy
+stack and returned nonzero for a refused connection. The30-second browser failures
+were not reproduced by this limited test; performance diagnosis remains open.
