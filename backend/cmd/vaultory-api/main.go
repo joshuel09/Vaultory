@@ -20,12 +20,13 @@ import (
 	"github.com/joshuel09/vaultory/backend/internal/config"
 	"github.com/joshuel09/vaultory/backend/internal/identity"
 	"github.com/joshuel09/vaultory/backend/internal/imagestore"
+	"github.com/joshuel09/vaultory/backend/internal/logging"
 	"github.com/joshuel09/vaultory/backend/internal/store/postgres"
 	"github.com/joshuel09/vaultory/backend/internal/transport/httpapi"
 )
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	slog.SetDefault(slog.New(logging.JSONHandler(os.Stdout)))
 
 	if err := run(); err != nil {
 		slog.Error("vaultory-api failed to start", "error", err)

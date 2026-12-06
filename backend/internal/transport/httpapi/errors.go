@@ -115,7 +115,7 @@ func WriteVersionConflict(w http.ResponseWriter, current any) {
 // WriteInternal logs the cause and tells the client nothing about it.
 func WriteInternal(w http.ResponseWriter, r *http.Request, cause error) {
 	slog.ErrorContext(r.Context(), "request failed",
-		"error", cause, "method", r.Method, "path", r.URL.Path)
+		"error", cause, "method", requestLogMethod(r), "route", r.Pattern)
 	WriteError(w, http.StatusInternalServerError, CodeInternal,
 		"Something went wrong. Please try again.")
 }
