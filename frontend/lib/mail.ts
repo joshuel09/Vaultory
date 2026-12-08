@@ -34,6 +34,8 @@ function transport(): Transporter {
 
   cached = nodemailer.createTransport({
     host,
+    logger: false,
+    debug: false,
     port: Number(process.env.MAIL_PORT ?? 1025),
     // Mailpit speaks plain SMTP on 1025; a real service will be on 587 with STARTTLS, which
     // nodemailer negotiates when secure is false and the server advertises it.
@@ -44,12 +46,19 @@ function transport(): Transporter {
 }
 
 export async function send({ to, subject, text }: Message): Promise<void> {
-  await transport().sendMail({
-    from: process.env.MAIL_FROM ?? 'Vaultory <no-reply@vaultory.local>',
-    to,
-    subject,
-    text,
-  })
+  const sender = transport()
+  try {
+    await sender.sendMail({
+      from: process.env.MAIL_FROM ?? 'Vaultory <no-reply@vaultory.local>',
+      to,
+      subject,
+      text,
+    })
+  } catch {
+    // SMTP errors can quote recipients, credentials or message content. Preserve failure,
+    // without forwarding those values to framework logging or client error serialization.
+    throw new Error('Recovery mail delivery failed')
+  }
 }
 
 /** Test seam. Resets the memoised transport so a test can change the environment. */
