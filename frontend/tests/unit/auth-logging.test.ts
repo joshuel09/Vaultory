@@ -26,12 +26,13 @@ describe('the authentication logger', () => {
     expect(actionOf('/api/auth/verify-email')).toBe('verify-email')
     expect(actionOf('/api/auth/request-password-reset')).toBe('request-password-reset')
     // A whitelist, so the next dynamic segment somebody adds is dropped without being remembered.
-    expect(actionOf('/api/auth/something/AbC123XyZ456')).toBe('something')
+    expect(actionOf('/api/auth/something/AbC123XyZ456')).toBe('unknown')
     expect(actionOf('/api/auth/callback/9f3b2a1c8d7e')).toBe('callback')
   })
 
-  it('keeps the filter a whitelist rather than a list of things to redact', () => {
-    const filter = readFileSync(resolve(__dirname, '../../lib/auth-logging.ts'), 'utf8')
-    expect(filter).toMatch(/\/\^\[a-z\]\[a-z0-9-\]\*\$\//)
+  it('does not log lowercase tokens or unknown action text', () => {
+    expect(actionOf('/api/auth/reset-password/secret-canary')).toBe('reset-password')
+    expect(actionOf('/api/auth/private-canary')).toBe('unknown')
+    expect(actionOf('/api/auth/sign-in/email/private-canary')).toBe('unknown')
   })
 })

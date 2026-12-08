@@ -46,7 +46,7 @@ export async function recordAccountEvent(db: Queryable, event: AccountEvent): Pr
       JSON.stringify({
         event: 'audit_write_failed',
         action: event.action,
-        code: typeof code === 'string' ? code : 'unknown',
+        code: typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code) ? code : 'unknown',
       }),
     )
   }

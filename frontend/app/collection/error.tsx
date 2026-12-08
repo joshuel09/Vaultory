@@ -18,7 +18,7 @@ export default function CollectionError({
 }) {
   useEffect(() => {
     // Recorded for diagnosis; the collector is shown none of it.
-    console.error('collection view failed', error)
+    console.error('collection view failed')
   }, [error])
 
   return (
