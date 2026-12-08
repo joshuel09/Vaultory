@@ -101,6 +101,7 @@ func run() error {
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           server.Routes(),
+		ErrorLog:          logging.HTTPErrorLogger(slog.Default()),
 		ReadHeaderTimeout: 10 * time.Second,
 		// Generous enough for a 10 MB upload over a slow connection.
 		ReadTimeout:  2 * time.Minute,
