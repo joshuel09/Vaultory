@@ -1,17 +1,17 @@
-/**
- * The action name for an authentication request, with any dynamic segment dropped.
- *
- * `/api/auth/reset-password/:token` would otherwise put the token straight into the log — which
- * FR-016 forbids, and which the logger was doing until a check against the running stack found 45
- * of them.
- *
- * A whitelist rather than a list of things to redact: only lowercase word segments survive, so the
- * next dynamic segment somebody adds is dropped without anyone having to remember to redact it.
- */
+/** Only fixed action labels may reach logs; dynamic segments can resemble ordinary words. */
+const ACTIONS = new Set([
+  'sign-in/email', 'sign-up/email', 'sign-out', 'get-session',
+  'verify-email', 'request-password-reset', 'reset-password', 'send-verification-email',
+])
+
 export function actionOf(pathname: string): string {
-  return pathname
-    .replace(/^\/api\/auth\//, '')
-    .split('/')
-    .filter((segment) => /^[a-z][a-z0-9-]*$/.test(segment))
-    .join('/')
+  if (!pathname.startsWith('/api/auth/')) return 'unknown'
+  const action = pathname.slice('/api/auth/'.length)
+  if (ACTIONS.has(action)) return action
+  const parts = action.split('/')
+  // These endpoints have one dynamic segment. Never log its spelling, even if all lowercase.
+  if (parts.length === 2 && parts[1] && (parts[0] === 'reset-password' || parts[0] === 'callback')) {
+    return parts[0]
+  }
+  return 'unknown'
 }

@@ -64,3 +64,11 @@ describe('the collection view states', () => {
     expect(screen.queryByText(/SELECT/)).not.toBeInTheDocument()
   })
 })
+
+ it('does not log collection error content', () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  render(<CollectionError error={new Error('private-canary@example.test password-canary')} reset={() => {}} />)
+  expect(logged).toHaveBeenCalledWith('collection view failed')
+  expect(JSON.stringify(logged.mock.calls)).not.toContain('canary')
+  logged.mockRestore()
+ })
