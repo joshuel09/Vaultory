@@ -1,3 +1,4 @@
+import { authDependencyLogger } from '@/lib/dependency-logging'
 import { betterAuth } from 'better-auth'
 import { createAuthMiddleware } from 'better-auth/api'
 import { Pool } from 'pg'
@@ -53,6 +54,7 @@ async function invalidatePreviousResets(userId: string, currentToken: string): P
 }
 
 export const auth = betterAuth({
+  logger: authDependencyLogger,
   database: pool,
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,

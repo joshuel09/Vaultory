@@ -37,11 +37,11 @@ describe('send', () => {
    * reach the caller rather than be swallowed here.
    */
   it('surfaces a transport failure rather than swallowing it', async () => {
-    sendMail.mockRejectedValue(new Error('connection refused'))
+    sendMail.mockRejectedValue(new Error('private-canary@example.test password-canary'))
 
     await expect(
       send({ to: 'collector@example.test', subject: 'x', text: 'y' }),
-    ).rejects.toThrow(/connection refused/)
+    ).rejects.toThrow(/^Recovery mail delivery failed$/)
   })
 
   it('refuses to send when no host is configured, and says why', async () => {
@@ -66,5 +66,10 @@ describe('send', () => {
     await send({ to: 'a@b.test', subject: 'x', text: 'y' })
     const config = vi.mocked(nodemailer.createTransport).mock.calls[0]?.[0] as Record<string, unknown>
     expect(config.auth).toEqual({ user: 'postmaster', pass: 'secret' })
+  })
+
+  it('disables SMTP transcript logging', async () => {
+    await send({ to: 'fixture@example.test', subject: 'x', text: 'y' })
+    expect(vi.mocked(nodemailer.createTransport).mock.calls[0]?.[0]).toMatchObject({ logger: false, debug: false })
   })
 })

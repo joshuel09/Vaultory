@@ -75,8 +75,8 @@ func requestLogger(next http.Handler) http.Handler {
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
 		slog.Info("request",
-			"method", r.Method,
-			"path", r.URL.Path,
+			"method", requestLogMethod(r),
+			"route", r.Pattern,
 			"status", rec.status,
 			"duration_ms", time.Since(start).Milliseconds(),
 		)
@@ -100,4 +100,14 @@ func (r *statusRecorder) WriteHeader(code int) {
 func (r *statusRecorder) Write(b []byte) (int, error) {
 	r.written = true
 	return r.ResponseWriter.Write(b)
+}
+
+// Unknown method tokens are client-controlled and may contain private text.
+func requestLogMethod(r *http.Request) string {
+	switch r.Method {
+	case "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "CONNECT", "TRACE":
+		return r.Method
+	default:
+		return "OTHER"
+	}
 }

@@ -98,3 +98,12 @@ describe('the wiring in lib/auth.ts', () => {
     expect(source).toMatch(/context\?\.path !== '\/verify-email'/)
   })
 })
+
+ it('drops arbitrary error codes instead of logging private strings', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const failing: Queryable = { query: async () => { throw Object.assign(new Error('private-canary'), { code: 'private-canary@example.test' }) } }
+  await recordAccountEvent(failing, { action: 'account.signed_in', outcome: 'succeeded' })
+  expect(JSON.stringify(logged.mock.calls)).not.toContain('private-canary')
+  expect(String(logged.mock.calls[0]?.[0])).toContain('unknown')
+  logged.mockRestore()
+ })
