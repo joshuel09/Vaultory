@@ -39,6 +39,16 @@ without the original cause, which can contain recipient or message content.
 This trades detailed dependency diagnostics for privacy; existing application
 auth event/status records remain. Canary unit tests cover these boundaries.
 
+## Next.js development request logs
+
+Incoming request logging is disabled in next.config.ts. Next.js otherwise prints
+raw URLs, including recovery token paths/queries and collection search text.
+A regression runs the installed Next.js request logger with the actual config
+and Node HTTP request/response objects against those three canary cases. This
+removes the development access-log lines; existing safe application auth and Go
+request events remain. It does not sanitize framework exception output, fetch
+warnings, or an external reverse proxy’s access logs.
+
 ## Remaining review
 
 This is not the complete #117 audit. Frontend application logging now uses a fixed auth action allowlist, validated

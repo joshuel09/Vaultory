@@ -15,6 +15,8 @@ const backendOrigin = process.env.VAULTORY_BACKEND_ORIGIN ?? 'http://127.0.0.1:8
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Development request URLs can contain recovery tokens or private search text.
+  logging: { incomingRequests: false },
   /**
    * Emits .next/standalone: a minimal server.js beside only the node_modules it actually reached.
    * It is what lets the production image ship without the dependency tree or the build toolchain
