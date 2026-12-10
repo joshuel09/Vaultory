@@ -39,6 +39,9 @@ jobs:
       - run: go vet ./...
       - run: go build ./...
       - run: go test ./tests/unit/... ./internal/...
+      - name: Log privacy probe safety and negative controls
+        working-directory: .
+        run: python3 -B -m unittest discover -s scripts/tests -v
 
       # The integration and contract suites carry a build tag, so nothing above compiles them.
       # Without this step a type error in those files reaches main and is found by whoever next

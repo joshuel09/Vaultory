@@ -6,6 +6,7 @@ import http.cookiejar
 import json
 from pathlib import Path
 import re
+import signal
 import struct
 import subprocess
 import sys
@@ -81,6 +82,8 @@ def run(args):
     canaries = {'email': [email], 'password': [password, new_password],
                 'private-content': [marker], 'reset-token': [], 'session': []}
 
+    phase = 'initialization'
+
     def request(path, payload=None, expected=200, raw=None, content_type=None, base=origin):
         data = json.dumps(payload).encode() if payload is not None else raw
         headers = {'Origin': origin}
@@ -95,21 +98,24 @@ def run(args):
             status, final_url = response.status, response.geturl()
             body = response.read(2 * 1024 * 1024 + 1)
         if status != expected:
-            raise CheckFailed('A canary flow returned an unexpected HTTP status')
+            raise CheckFailed(phase + ' returned HTTP ' + str(status) + ' instead of ' + str(expected))
         if len(body) > 2 * 1024 * 1024:
             raise CheckFailed('Canary response exceeded its size bound')
-        canaries['session'].extend(cookie.value for cookie in jar)
+        canaries['session'].extend(value for cookie in jar
+                                   for value in (cookie.value, urllib.parse.unquote(cookie.value)))
         return body, final_url
 
     def post(path, payload, expected=200):
         body, _ = request(path, payload, expected)
         return json.loads(body)
 
+    phase = 'sign-up'
     post('/api/auth/sign-up/email', {'email': email, 'password': password, 'name': marker})
     post('/api/auth/sign-out', {})
     post('/api/auth/sign-in/email', {'email': email, 'password': marker + '-wrong'}, 401)
     canaries['password'].append(marker + '-wrong')
     post('/api/auth/sign-in/email', {'email': email, 'password': password})
+    phase = 'upload and private save'
     boundary = 'canary-' + uuid.uuid4().hex
     data = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
             f'filename="{marker}.png"\r\nContent-Type: image/png\r\n\r\n').encode()
@@ -122,6 +128,7 @@ def run(args):
                        'imageId': image_id}, 201)
     if collectible.get('name') != marker:
         raise CheckFailed('Private collectible content was not persisted')
+    phase = 'request reset and read mail'
     post('/api/auth/request-password-reset', {'email': email, 'redirectTo': '/reset-password'})
     text = None
     for _ in range(20):
@@ -143,13 +150,16 @@ def run(args):
     token = urllib.parse.urlsplit(link[0]).path.rsplit('/', 1)[-1]
     canaries['reset-token'].append(token)
     # Follow the real credential-bearing link, including its redirect through Next.js.
+    phase = 'follow reset link'
     _, destination = request(link[0][len(origin):])
     if urllib.parse.parse_qs(urllib.parse.urlsplit(destination).query).get('token') != [token]:
         raise CheckFailed('Reset link did not reach the expected token form')
+    phase = 'replace password'
     post('/api/auth/reset-password', {'token': token, 'newPassword': new_password})
     post('/api/auth/sign-out', {})
     post('/api/auth/sign-in/email', {'email': email, 'password': password}, 401)
     post('/api/auth/sign-in/email', {'email': email, 'password': new_password})
+    phase = 'capture logs'
     # Capture services separately so a silent/missing logger cannot produce a false pass.
     for service, signal in [('frontend', '"event":"auth"'), ('backend', '"msg":"request"')]:
         logs = docker('logs', '--since', since, '--no-color', '--no-log-prefix', service)
@@ -169,13 +179,21 @@ def main():
     parser.add_argument('--mailpit', required=True)
     parser.add_argument('--compose-file', default=str(Path(__file__).resolve().parents[1] / 'compose.yaml'))
     args = parser.parse_args()
+    def expired(_signum, _frame):
+        raise CheckFailed('Canary check exceeded its four-minute deadline')
+
+    # This Docker development check runs on Unix hosts (macOS/Linux).
+    signal.signal(signal.SIGALRM, expired)
+    signal.alarm(240)
     try:
         run(args)
-    except (CheckFailed, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+    except Exception as error:
         # Dependency exceptions may quote a request URL or response. Never serialize them.
-        print(str(error) if isinstance(error, CheckFailed) else 'Canary check failed; raw diagnostic withheld',
+        print(str(error) if isinstance(error, CheckFailed) else 'Canary check failed (' + type(error).__name__ + '); raw diagnostic withheld',
               file=sys.stderr)
         return 1
+    finally:
+        signal.alarm(0)
     return 0
 
 
