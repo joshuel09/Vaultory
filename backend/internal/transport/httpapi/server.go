@@ -42,7 +42,7 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/images", s.requireCollector(s.handleUploadImage))
 	mux.Handle("GET /api/images/{imageId}/rendition", s.requireCollector(s.handleGetRendition))
 
-	return requestLogger(mux)
+	return requestLogger(securityHeaders(mux))
 }
 
 // collectorHandler is a handler that has already had its collector resolved.

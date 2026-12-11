@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { headers } from 'next/headers'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -17,7 +18,13 @@ export const viewport: Viewport = {
   ],
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+/**
+ * Rendered per request, never ahead of time. Every page's scripts carry that response's nonce
+ * (feature 015), and a page prerendered at build time would carry none — the browser would then
+ * refuse its scripts. Reading the request headers is what tells the framework so.
+ */
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  await headers()
   return (
     <html lang="en">
       <body>{children}</body>

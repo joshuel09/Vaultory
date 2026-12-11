@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { staticSecurityHeaders } from './lib/security-headers'
 
 /**
  * The browser talks only to this origin; /api/* is proxied to the Go service.
@@ -36,6 +37,19 @@ const nextConfig: NextConfig = {
    */
   outputFileTracingExcludes: {
     '*': ['node_modules/sharp/**', 'node_modules/@img/**', 'node_modules/typescript/**'],
+  },
+  /**
+   * The headers every response carries, page or not: framing, type sniffing, referrer, and HSTS in a
+   * production build (feature 015). The content security policy is not here — it carries a fresh
+   * nonce per request, so middleware.ts sets it.
+   */
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: staticSecurityHeaders({ production: process.env.NODE_ENV === 'production' }),
+      },
+    ]
   },
   async rewrites() {
     return [
