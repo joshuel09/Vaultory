@@ -100,3 +100,80 @@ values. The initial attempt during startup failed closed; a completed
 run and a repeat using the normal CLI passed after startup. This is dev-stack
 coverage, not production or every dependency failure mode. Safety and scanner
 negative-control tests run in CI; the real-stack check remains opt-in.
+
+## Source inventory (issue #185, reviewed 2026-12-13)
+
+This inventory describes application emitters on `6676a50` and the installed,
+lockfile-resolved dependency paths. It distinguishes source-confirmed behavior
+from live-tested coverage. It is not a claim that every dependency failure is safe.
+
+| Emitter / source | Possible fields | Protection and remaining scope |
+|---|---|---|
+| `backend/cmd/vaultory-api/main.go` startup failure | Error | Global `logging.JSONHandler`: type and validated SQLSTATE, no error text. |
+| Same file, listening/shutdown/drained images | Configured listen address; count; static messages | Address is operator configuration, not a request address. Counts are operational. Do not put credentials in a listen address. |
+| `backend/internal/transport/httpapi/server.go` request logger | Allowlisted method, registered route pattern, status, duration | No raw URL/query/body or peer address. Unmatched route is empty. |
+| `backend/internal/transport/httpapi/errors.go` response encoding / internal failure | Error; allowlisted method and static route pattern | Error attribute sanitization applies; client gets a generic response. |
+| `backend/internal/collection/image_cleanup.go` drain errors | Error and image UUID | Error text removed; image UUID identifies the retry queue entry. No storage key/path is logged. |
+| Same file, abandoned upload sweep | Error or count | Sanitized error or numeric count only. |
+| `backend/internal/collection/delete_collectible.go` move to Trash | Collector and collectible UUIDs, timestamp supplied by slog | Required by feature 006 FR-040/041; no name, notes or price. |
+| Same file, audit retention purge | Error or count | Sanitized error or numeric count only. |
+| `backend/internal/collection/trash.go` restore / permanent delete / expiry | Collector and collectible UUIDs, timestamp | Required by feature 010 FR-015; no collectible content. |
+| Same file, purge failure | Error | Global sanitizer applies. |
+| `backend/internal/logging/http.go`, wired as HTTP server ErrorLog | Fixed diagnostic only | Drops standard-library panic value, peer address and stack; real HTTP canary regression covers handler panics. |
+| `frontend/app/api/auth/[...all]/route.ts` | Fixed event, allowlisted action, exported GET/POST method, status, outcome, duration | No body, email, token or raw path. Does not catch an exception thrown before a response exists. |
+| `frontend/lib/audit.ts` audit write failure | Fixed event, typed account action, syntactically valid SQLSTATE or unknown | No Error object, account/subject IDs or SQL parameter values in this operational failure record. |
+| `frontend/app/collection/error.tsx` | Constant error label | Error object and digest are not logged by this component. Framework handling is a separate boundary. |
+| `frontend/lib/dependency-logging.ts`, configured in `lib/auth.ts` | Fixed auth_dependency event and allowlisted severity | Discards configured Better Auth logger messages and arguments. Does not replace every global dependency logger. |
+| `frontend/lib/mail.ts` / Nodemailer transport | Static configuration error or constant delivery failure | SMTP debug/logger disabled; send failure cause is not forwarded. Mailpit message bodies intentionally contain recovery links and are not app operational logs. |
+| `frontend/next.config.ts` / Next dev request logger | Incoming access lines disabled | Installed logger canary tests cover reset token paths/queries and search text. Fetch warnings and exceptions are separate sinks. |
+| `backend/scripts/migrate.sh` | Migration tool diagnostics | Existing URL redaction protects migration error output; separate from runtime JSON error handling. Do not interpret sanitized output as permission to log environment values. |
+
+### Dependency and process boundaries still open under #186
+
+- Next.js 15.5.25 `dist/server/lib/router-utils/proxy-request.js` directly calls
+  `console.error` with the proxy target and raw error on upstream failure. This
+  bypasses both the incoming-request logging switch and the configured auth
+  logger. A target can include a private query; this is a source-confirmed risk,
+  not a live-tested safe path. Do not close #117 on the successful normal-flow
+  canaries alone.
+- `frontend/lib/auth.ts` creates a node-postgres Pool without an `error` listener.
+  Installed `pg-pool/index.js` emits idle-client errors on that pool. Node's
+  unhandled error-event path is outside the configured Better Auth logger. Error
+  text can contain database diagnostics. A bounded idle-error regression and safe
+  listener remain to be implemented and verified; no database failure is claimed
+  to have been simulated by the normal-flow test.
+- Installed `@better-auth/core/dist/env/logger.mjs` has a default console logger
+  that accepts message/argument content. The application-configured logger is
+  protected; global logger paths still need failure-case tracing.
+- Go's `cmd/vaultory-api/main.go` listener goroutine and
+  `internal/collection/upload_image.go` background sweep have no application
+  panic boundary. `HTTPErrorLogger` covers net/http handler recovery only. Runtime
+  panic/stack output and Node/Next uncaught exceptions remain unverified sinks.
+- Build/dev compiler diagnostics, dependency fetch warnings, PostgreSQL service
+  diagnostics, external proxies and hosting log exporters are separate from the
+  two app-service streams checked by #184. Their configuration and exceptional
+  output must be reviewed for the actual deployment; none is certified here.
+
+### Identifier classification and retention
+
+Collector UUIDs are pseudonymous account-linked identifiers, not anonymous data.
+Collectible/image UUIDs are resource identifiers that can be correlated with that
+account. They must not be treated as public simply because they are opaque.
+Existing deletion/Trash specs explicitly require collector/collectible identifiers
+for investigation; image cleanup emits an image ID for retry diagnosis. Keeping
+those fields is existing specified behavior, not approval for arbitrary future
+identifier logging. The inventory adds no identifiers and changes no behavior.
+
+No `logging`, `max-size` or `max-file` policy is declared in the repository's
+Compose files. Therefore repository evidence cannot establish operational log
+rotation, retention duration, access controls or external export behavior. Docker
+daemon and deployment settings may supply them, but have not been inspected.
+The one-year database audit-event retention is a different store and does not
+establish a one-year operational-log policy.
+
+Proposed follow-up under #117: explicitly approve a minimal retention/access and
+rotation policy, reconcile the company no-personal-information policy with the
+specified identifiers, and amend the affected requirements before removing or
+changing required deletion records. Until that decision and the #186 failure
+cases are resolved, #117 remains open. This documents the gap rather than inventing
+an approved retention period.
