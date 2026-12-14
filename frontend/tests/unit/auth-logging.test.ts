@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { actionOf } from '@/lib/auth-logging'
+import { actionOf, withLogging } from '@/lib/auth-logging'
 
-const source = readFileSync(resolve(__dirname, '../../app/api/auth/[...all]/route.ts'), 'utf8')
+const source = readFileSync(resolve(__dirname, '../../lib/auth-logging.ts'), 'utf8')
 
 /**
  * FR-016, FR-021, SC-007.
@@ -35,4 +36,32 @@ describe('the authentication logger', () => {
     expect(actionOf('/api/auth/private-canary')).toBe('unknown')
     expect(actionOf('/api/auth/sign-in/email/private-canary')).toBe('unknown')
   })
+})
+
+
+afterEach(() => vi.restoreAllMocks())
+
+it.each(['throw', 'reject'])('contains an unexpected handler %s without exposing it to Next.js or the client', async (mode) => {
+  const logged = vi.spyOn(console, 'info').mockImplementation(() => {})
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const handler = () => {
+    const error = new Error('private-password-and-email-canary')
+    if (mode === 'throw') throw error
+    return Promise.reject(error)
+  }
+  const response = await withLogging(handler)(new Request('http://localhost/api/auth/reset-password/private-token-canary', { method: 'POST' }))
+  expect(response.status).toBe(500)
+  expect(errors).toHaveBeenCalledWith(JSON.stringify({ event: 'auth_dependency', level: 'error' }))
+  expect(await response.json()).toEqual({ code: 'INTERNAL_SERVER_ERROR', message: 'Something went wrong. Please try again.' })
+  expect(JSON.stringify([...logged.mock.calls, ...errors.mock.calls])).not.toContain('canary')
+  expect(JSON.parse(logged.mock.calls[0]?.[0] ?? '')).toMatchObject({ event: 'auth', action: 'reset-password', status: 500 })
+})
+
+it('preserves a returned auth response including failure status and cookies', async () => {
+  const logged = vi.spyOn(console, 'info').mockImplementation(() => {})
+  const original = new Response('private-response-canary', { status: 429, headers: { 'set-cookie': 'private-cookie-canary' } })
+  const response = await withLogging(async () => original)(new Request('http://localhost/api/auth/sign-in/email', { method: 'POST' }))
+  expect(response).toBe(original)
+  expect(JSON.parse(logged.mock.calls[0]?.[0] ?? '')).toMatchObject({ status: 429, outcome: 'refused' })
+  expect(JSON.stringify(logged.mock.calls)).not.toContain('canary')
 })
