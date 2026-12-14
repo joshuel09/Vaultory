@@ -120,7 +120,7 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
 | `backend/internal/collection/trash.go` restore / permanent delete / expiry | Collector and collectible UUIDs, timestamp | Required by feature 010 FR-015; no collectible content. |
 | Same file, purge failure | Error | Global sanitizer applies. |
 | `backend/internal/logging/http.go`, wired as HTTP server ErrorLog | Fixed diagnostic only | Drops standard-library panic value, peer address and stack; real HTTP canary regression covers handler panics. |
-| `frontend/app/api/auth/[...all]/route.ts` | Fixed event, allowlisted action, exported GET/POST method, status, outcome, duration | No body, email, token or raw path. Does not catch an exception thrown before a response exists. |
+| `frontend/app/api/auth/[...all]/route.ts` | Fixed event, allowlisted action, exported GET/POST method, status, outcome, duration | No body, email, token or raw path. The shared auth wrapper now contains handler exceptions as a generic 500 and a fixed error signal. |
 | `frontend/lib/audit.ts` audit write failure | Fixed event, typed account action, syntactically valid SQLSTATE or unknown | No Error object, account/subject IDs or SQL parameter values in this operational failure record. |
 | `frontend/app/collection/error.tsx` | Constant error label | Error object and digest are not logged by this component. Framework handling is a separate boundary. |
 | `frontend/lib/dependency-logging.ts`, configured in `lib/auth.ts` | Fixed auth_dependency event and allowlisted severity | Discards configured Better Auth logger messages and arguments. Does not replace every global dependency logger. |
@@ -179,3 +179,18 @@ specified identifiers, and amend the affected requirements before removing or
 changing required deletion records. Until that decision and the #186 failure
 cases are resolved, #117 remains open. This documents the gap rather than inventing
 an approved retention period.
+
+## Auth handler exception boundary (2026-12-15)
+
+`frontend/lib/auth-logging.ts` exports the shared wrapper used by the GET and POST
+auth route exports. It preserves ordinary returned Responses unchanged, including
+status, headers, cookies and body. An unexpected synchronous throw or rejected
+handler promise instead produces a generic JSON 500 and the existing fixed
+auth_dependency/error event; the raw Error is neither logged nor passed to Next.js.
+The auth event still records the safe action, method, status and duration.
+
+A canary regression reproduced a raw exception escaping the old wrapper, then
+verified containment and private-free diagnostics after the change. A separate
+regression preserves a returned 429 Response with cookies and a private body.
+This covers errors reaching the wrapper, not module initialization failures,
+background work, already-written streaming errors or Next.js proxy failures.
