@@ -103,8 +103,8 @@ negative-control tests run in CI; the real-stack check remains opt-in.
 
 ## Source inventory (issue #185, reviewed 2026-12-13)
 
-This inventory describes application emitters on `6676a50` and the installed,
-lockfile-resolved dependency paths. It distinguishes source-confirmed behavior
+This inventory began with application emitters on `6676a50` and the installed,
+lockfile-resolved dependency paths; subsequent safeguards are noted below. It distinguishes source-confirmed behavior
 from live-tested coverage. It is not a claim that every dependency failure is safe.
 
 | Emitter / source | Possible fields | Protection and remaining scope |
@@ -124,6 +124,7 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
 | `frontend/lib/audit.ts` audit write failure | Fixed event, typed account action, syntactically valid SQLSTATE or unknown | No Error object, account/subject IDs or SQL parameter values in this operational failure record. |
 | `frontend/app/collection/error.tsx` | Constant error label | Error object and digest are not logged by this component. Framework handling is a separate boundary. |
 | `frontend/lib/dependency-logging.ts`, configured in `lib/auth.ts` | Fixed auth_dependency event and allowlisted severity | Discards configured Better Auth logger messages and arguments. Does not replace every global dependency logger. |
+| `frontend/lib/auth-database.ts` idle Pool error listener | Fixed auth_dependency event and error severity | Error/client arguments discarded; repeated real Pool error-event regression covers this boundary (2026-12-14). |
 | `frontend/lib/mail.ts` / Nodemailer transport | Static configuration error or constant delivery failure | SMTP debug/logger disabled; send failure cause is not forwarded. Mailpit message bodies intentionally contain recovery links and are not app operational logs. |
 | `frontend/next.config.ts` / Next dev request logger | Incoming access lines disabled | Installed logger canary tests cover reset token paths/queries and search text. Fetch warnings and exceptions are separate sinks. |
 | `backend/scripts/migrate.sh` | Migration tool diagnostics | Existing URL redaction protects migration error output; separate from runtime JSON error handling. Do not interpret sanitized output as permission to log environment values. |
@@ -136,12 +137,13 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
   logger. A target can include a private query; this is a source-confirmed risk,
   not a live-tested safe path. Do not close #117 on the successful normal-flow
   canaries alone.
-- `frontend/lib/auth.ts` creates a node-postgres Pool without an `error` listener.
-  Installed `pg-pool/index.js` emits idle-client errors on that pool. Node's
-  unhandled error-event path is outside the configured Better Auth logger. Error
-  text can contain database diagnostics. A bounded idle-error regression and safe
-  listener remain to be implemented and verified; no database failure is claimed
-  to have been simulated by the normal-flow test.
+- The auth node-postgres Pool is now created in `frontend/lib/auth-database.ts`
+  with a persistent idle-error listener. Installed `pg-pool/index.js` removes the
+  failed idle client before emitting this event. The listener discards the Error
+  and client arguments and emits only the fixed auth_dependency/error event.
+  A real Pool/EventEmitter canary regression failed without the listener and
+  passes with repeated events after it. This does not catch or suppress query
+  promise rejections and does not establish safety for every database failure.
 - Installed `@better-auth/core/dist/env/logger.mjs` has a default console logger
   that accepts message/argument content. The application-configured logger is
   protected; global logger paths still need failure-case tracing.
