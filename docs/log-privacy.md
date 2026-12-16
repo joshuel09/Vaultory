@@ -214,10 +214,23 @@ responses drop their obsolete content-encoding/content-length headers.
 Connection/header failures return a generic 502 in the generated ErrorResponse
 shape and a fixed api_proxy_failed event. Body-stream failures propagate only a
 new constant Error after emitting that event; raw upstream errors and URLs do
-not enter application diagnostics. These failures cannot change a response whose
-headers have already been delivered into a new 502.
+not enter application diagnostics. After headers have been delivered, a failed stream terminates; its status cannot
+be replaced with a 502.
 
 Socket-based regressions cover query/cookies/method/body/status, repeated cookies,
 header filtering, >10 MiB streaming, early 413, redirects, compression, bodyless
 responses, cancellation, upstream disconnects and stalled headers/body. This
 boundary does not certify arbitrary framework initialization or process output.
+
+Verified on 2026-12-17: the built standalone server passes
+`npm run test:proxy-standalone`, including actual Next routing, large uploads,
+early refusal, upstream body termination and connection outage. Captured framework
+stdout/stderr contains the fixed failure signal and no private marker. This test
+now runs after the build in required frontend CI.
+
+The isolated Compose stack also passed the full #184 auth/reset/upload/private
+collectible canary with the new route. Stopping only that disposable Go backend
+then produced generic 502 responses for GET/query/cookie and POST/body canaries;
+frontend logs contained api_proxy_failed and none of those values. These checks
+close the demonstrated rewrite-proxy leak, not the remaining arbitrary framework
+initialization/background/process output or the operational retention decision.
