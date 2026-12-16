@@ -107,6 +107,7 @@ Full instructions, including every walkthrough that demonstrates the feature, ar
 |---|---|---|
 | `VAULTORY_SESSION_SECRET` | backend, frontend | The same value feeds both. **At least 32 characters** — the service refuses to start below that, because this is the only input to the signature it verifies. Required explicitly in production |
 | `VAULTORY_AUTH_DB_PASSWORD` | frontend, provisioning | Password for the restricted `vaultory_auth` role. Required explicitly in production |
+| `VAULTORY_BACKEND_ORIGIN` | frontend | Runtime origin for the API proxy and server-rendered Go calls. Defaults to `http://127.0.0.1:8080` on the host; Compose sets `http://backend:8080`. No build argument needed |
 | `VAULTORY_PUBLIC_URL` | frontend | The origin collectors reach Vaultory on. Production only |
 | `MAIL_HOST` / `MAIL_PORT` / `MAIL_FROM` | frontend | Where recovery mail is sent. Development points at Mailpit; production needs a real service |
 | `MAIL_USER` / `MAIL_PASSWORD` | frontend | SMTP credentials. Production only, and required explicitly |
