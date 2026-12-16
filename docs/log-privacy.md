@@ -131,12 +131,11 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
 
 ### Dependency and process boundaries still open under #186
 
-- Next.js 15.5.25 `dist/server/lib/router-utils/proxy-request.js` directly calls
-  `console.error` with the proxy target and raw error on upstream failure. This
-  bypasses both the incoming-request logging switch and the configured auth
-  logger. A target can include a private query; this is a source-confirmed risk,
-  not a live-tested safe path. Do not close #117 on the successful normal-flow
-  canaries alone.
+- Next.js 15.5.25 `dist/server/lib/router-utils/proxy-request.js` logs its raw
+  target/Error on failure; this was reproduced using the installed function and
+  a real failed loopback connection. Non-auth API calls now use the application's
+  catch-all route instead of a rewrite, so this sink is no longer on that path.
+  Adding a new external rewrite would require a fresh privacy review.
 - The auth node-postgres Pool is now created in `frontend/lib/auth-database.ts`
   with a persistent idle-error listener. Installed `pg-pool/index.js` removes the
   failed idle client before emitting this event. The listener discards the Error
@@ -194,3 +193,31 @@ verified containment and private-free diagnostics after the change. A separate
 regression preserves a returned 429 Response with cookies and a private body.
 This covers errors reaching the wrapper, not module initialization failures,
 background work, already-written streaming errors or Next.js proxy failures.
+
+## Application API proxy boundary (2026-12-16)
+
+`frontend/app/api/[...path]/route.ts` forwards non-auth API traffic using
+`frontend/lib/api-proxy.ts`. The more-specific auth route remains separate, and
+an explicit fallback guard never sends auth paths to Go. This is transport only:
+Go still verifies sessions, owns validation and persistence, and returns its
+normal API statuses/response bodies unchanged.
+
+The upstream host comes only from runtime `VAULTORY_BACKEND_ORIGIN`, as it already
+does for server-rendered Go calls. Browser query strings, cookies and multipart
+bodies are forwarded without interpretation. Hop-by-hop and Connection-nominated
+headers are stripped; upstream redirects are returned rather than followed.
+Request/response bodies stream with backpressure and a 60-second inactivity
+watchdog. Client aborts propagate upstream. Go retains its own upload size limit;
+the middleware clone cap remains above that limit. Node-decoded compressed
+responses drop their obsolete content-encoding/content-length headers.
+
+Connection/header failures return a generic 502 in the generated ErrorResponse
+shape and a fixed api_proxy_failed event. Body-stream failures propagate only a
+new constant Error after emitting that event; raw upstream errors and URLs do
+not enter application diagnostics. These failures cannot change a response whose
+headers have already been delivered into a new 502.
+
+Socket-based regressions cover query/cookies/method/body/status, repeated cookies,
+header filtering, >10 MiB streaming, early 413, redirects, compression, bodyless
+responses, cancellation, upstream disconnects and stalled headers/body. This
+boundary does not certify arbitrary framework initialization or process output.

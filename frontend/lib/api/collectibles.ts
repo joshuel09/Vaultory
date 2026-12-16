@@ -9,7 +9,7 @@ import type {
 } from './types'
 
 /**
- * Requests go to /api/* on this origin, which Next.js rewrites to the Go service. Same-origin is
+ * Requests go to /api/* on this origin, which the API route proxies to the Go service. Same-origin is
  * what carries the session cookie, including on the <img> requests that fetch renditions
  * (research.md Decision 2).
  */

@@ -25,12 +25,8 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Baked in, not set at runtime. Next compiles rewrites into the build manifest, so the backend
-# origin has to be known here; a value set on the running container would be ignored silently.
-# Changing which backend this image proxies to means rebuilding it.
-ARG VAULTORY_BACKEND_ORIGIN=http://backend:8080
-ENV VAULTORY_BACKEND_ORIGIN=${VAULTORY_BACKEND_ORIGIN} \
-    NEXT_TELEMETRY_DISABLED=1 \
+# Backend origin is resolved at runtime by API transport and server-rendered pages.
+ENV NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production
 
 RUN npm run build
