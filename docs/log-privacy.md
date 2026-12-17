@@ -148,8 +148,9 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
   protected; global logger paths still need failure-case tracing.
 - Go's `cmd/vaultory-api/main.go` listener goroutine and
   `internal/collection/upload_image.go` background sweep have no application
-  panic boundary. `HTTPErrorLogger` covers net/http handler recovery only. Runtime
-  panic/stack output and Node/Next uncaught exceptions remain unverified sinks.
+  panic boundary in the original inventory; they now defer the fatal guard described
+  below. HTTPErrorLogger still covers handler recovery. Runtime-fatal faults,
+  dependency-owned goroutines and Node/Next uncaught exceptions remain unverified sinks.
 - Build/dev compiler diagnostics, dependency fetch warnings, PostgreSQL service
   diagnostics, external proxies and hosting log exporters are separate from the
   two app-service streams checked by #184. Their configuration and exceptional
