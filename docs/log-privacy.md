@@ -234,3 +234,12 @@ then produced generic 502 responses for GET/query/cookie and POST/body canaries;
 frontend logs contained api_proxy_failed and none of those values. These checks
 close the demonstrated rewrite-proxy leak, not the remaining arbitrary framework
 initialization/background/process output or the operational retention decision.
+
+## Go fatal panic boundary
+
+Application main, HTTP listener and upload-sweep goroutines defer
+`logging.ExitOnPanic`. An unexpected panic emits only `fatal application panic`
+and terminates with status2, preserving crash behavior without printing the panic
+value or stack. A subprocess regression reproduced the prior private runtime
+output, then verified the fixed diagnostic, absent canary/stack and exit status.
+This does not cover runtime-fatal faults, third-party goroutines, or Node output.
