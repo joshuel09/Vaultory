@@ -148,8 +148,9 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
   protected; global logger paths still need failure-case tracing.
 - Go's `cmd/vaultory-api/main.go` listener goroutine and
   `internal/collection/upload_image.go` background sweep have no application
-  panic boundary. `HTTPErrorLogger` covers net/http handler recovery only. Runtime
-  panic/stack output and Node/Next uncaught exceptions remain unverified sinks.
+  panic boundary in the original inventory; they now defer the fatal guard described
+  below. HTTPErrorLogger still covers handler recovery. Runtime-fatal faults,
+  dependency-owned goroutines and Node/Next uncaught exceptions remain unverified sinks.
 - Build/dev compiler diagnostics, dependency fetch warnings, PostgreSQL service
   diagnostics, external proxies and hosting log exporters are separate from the
   two app-service streams checked by #184. Their configuration and exceptional
@@ -234,3 +235,12 @@ then produced generic 502 responses for GET/query/cookie and POST/body canaries;
 frontend logs contained api_proxy_failed and none of those values. These checks
 close the demonstrated rewrite-proxy leak, not the remaining arbitrary framework
 initialization/background/process output or the operational retention decision.
+
+## Go fatal panic boundary
+
+Application main, HTTP listener and upload-sweep goroutines defer
+`logging.ExitOnPanic`. An unexpected panic emits only `fatal application panic`
+and terminates with status2, preserving crash behavior without printing the panic
+value or stack. A subprocess regression reproduced the prior private runtime
+output, then verified the fixed diagnostic, absent canary/stack and exit status.
+This does not cover runtime-fatal faults, third-party goroutines, or Node output.

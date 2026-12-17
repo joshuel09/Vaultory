@@ -2,8 +2,10 @@ package collection
 
 import (
 	"context"
+
 	"errors"
 	"fmt"
+	"github.com/joshuel09/vaultory/backend/internal/logging"
 	"io"
 	"time"
 
@@ -101,6 +103,7 @@ func (s *Service) sweepAfterUpload(ctx context.Context) {
 	}
 	s.background.Add(1)
 	go func() {
+		defer logging.ExitOnPanic()
 		defer s.background.Done()
 		defer s.sweeping.Store(false)
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sweepTimeout)

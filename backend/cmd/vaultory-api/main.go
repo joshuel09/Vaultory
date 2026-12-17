@@ -27,6 +27,7 @@ import (
 
 func main() {
 	slog.SetDefault(slog.New(logging.JSONHandler(os.Stdout)))
+	defer logging.ExitOnPanic()
 
 	if err := run(); err != nil {
 		slog.Error("vaultory-api failed to start", "error", err)
@@ -111,6 +112,7 @@ func run() error {
 
 	errCh := make(chan error, 1)
 	go func() {
+		defer logging.ExitOnPanic()
 		slog.Info("vaultory-api listening", "addr", cfg.ListenAddr)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
