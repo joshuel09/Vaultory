@@ -145,7 +145,18 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
   promise rejections and does not establish safety for every database failure.
 - Installed `@better-auth/core/dist/env/logger.mjs` has a default console logger
   that accepts message/argument content. The application-configured logger is
-  protected; global logger paths still need failure-case tracing.
+  protected. A real Better Auth router regression with a memory adapter and an
+  explicit global logger call and injected APIError confirms that request-scoped
+  logger delegates to the
+  configured safe logger: status500 and the injected endpoint response are
+  verified, while console output contains only fixed diagnostics. The installed
+  logger obtains this delegate from endpoint context. Outside that context it
+  falls back to its default console logger (also verified as a negative control);
+  actual initialization/background paths
+  remain unverified. A second real-router regression injects a pre-endpoint
+  onRequest exception: the existing application wrapper contains it as a generic
+  500 and safe diagnostics. No new production error hook is needed for these
+  verified cases.
 - Go's `cmd/vaultory-api/main.go` listener goroutine and
   `internal/collection/upload_image.go` background sweep have no application
   panic boundary in the original inventory; they now defer the fatal guard described
