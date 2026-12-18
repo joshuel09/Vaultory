@@ -102,8 +102,7 @@ func (s *Service) sweepAfterUpload(ctx context.Context) {
 		return
 	}
 	s.background.Add(1)
-	go func() {
-		defer logging.ExitOnPanic()
+	go logging.RunFatal(func() {
 		defer s.background.Done()
 		defer s.sweeping.Store(false)
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sweepTimeout)
@@ -111,7 +110,7 @@ func (s *Service) sweepAfterUpload(ctx context.Context) {
 		if s.SweepAbandonedUploads(ctx) > 0 {
 			s.DrainImageDeletions(ctx)
 		}
-	}()
+	})
 }
 
 // OpenRendition returns the gallery rendition of one image, for this collector only.

@@ -159,7 +159,7 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
   verified cases.
 - Go's `cmd/vaultory-api/main.go` listener goroutine and
   `internal/collection/upload_image.go` background sweep have no application
-  panic boundary in the original inventory; they now defer the fatal guard described
+  panic boundary in the original inventory; they now use the fatal wrapper described
   below. HTTPErrorLogger still covers handler recovery. Runtime-fatal faults,
   dependency-owned goroutines and Node/Next uncaught exceptions remain unverified sinks.
 - Build/dev compiler diagnostics, dependency fetch warnings, PostgreSQL service
@@ -249,9 +249,16 @@ initialization/background/process output or the operational retention decision.
 
 ## Go fatal panic boundary
 
-Application main, HTTP listener and upload-sweep goroutines defer
-`logging.ExitOnPanic`. An unexpected panic emits only `fatal application panic`
+Application main, HTTP listener and upload-sweep goroutines run through
+`logging.RunFatal`. The wrapper tracks normal completion rather than treating a
+nil recover value as proof of success. This preserves fatal behavior even with
+legacy GODEBUG=panicnil=1. An unexpected panic emits only `fatal application panic`
 and terminates with status2, preserving crash behavior without printing the panic
 value or stack. A subprocess regression reproduced the prior private runtime
 output, then verified the fixed diagnostic, absent canary/stack and exit status.
 This does not cover runtime-fatal faults, third-party goroutines, or Node output.
+
+The nil-panic compatibility regression failed against the former deferred guard
+(exit0 instead of2). Subprocess checks now cover string/nil panics with both
+compatibility settings, verify inner cleanup defers run before fatal exit, and
+check normal work returns. Runtime and Node boundaries above remain out of scope.
