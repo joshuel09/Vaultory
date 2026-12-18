@@ -27,12 +27,12 @@ import (
 
 func main() {
 	slog.SetDefault(slog.New(logging.JSONHandler(os.Stdout)))
-	defer logging.ExitOnPanic()
-
-	if err := run(); err != nil {
-		slog.Error("vaultory-api failed to start", "error", err)
-		os.Exit(1)
-	}
+	logging.RunFatal(func() {
+		if err := run(); err != nil {
+			slog.Error("vaultory-api failed to start", "error", err)
+			os.Exit(1)
+		}
+	})
 }
 
 func run() error {
@@ -111,13 +111,12 @@ func run() error {
 	}
 
 	errCh := make(chan error, 1)
-	go func() {
-		defer logging.ExitOnPanic()
+	go logging.RunFatal(func() {
 		slog.Info("vaultory-api listening", "addr", cfg.ListenAddr)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}
-	}()
+	})
 
 	select {
 	case err := <-errCh:

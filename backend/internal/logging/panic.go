@@ -5,11 +5,17 @@ import (
 	"os"
 )
 
-// ExitOnPanic must be deferred directly by an application goroutine. Preserve
-// crash semantics without the runtime printing private panic values or stacks.
-func ExitOnPanic() {
-	if recover() != nil {
-		slog.Error("fatal application panic")
-		os.Exit(2)
-	}
+// RunFatal runs an application goroutine's work. Unexpected failure stays fatal
+// without printing panic contents, including legacy panic(nil) compatibility mode.
+func RunFatal(work func()) {
+	completed := false
+	defer func() {
+		if !completed {
+			_ = recover()
+			slog.Error("fatal application panic")
+			os.Exit(2)
+		}
+	}()
+	work()
+	completed = true
 }
