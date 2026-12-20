@@ -1,5 +1,3 @@
-import { toNextJsHandler } from 'better-auth/next-js'
-import { auth } from '@/lib/auth'
 import { withLogging } from '@/lib/auth-logging'
 
 /**
@@ -9,7 +7,11 @@ import { withLogging } from '@/lib/auth-logging'
  * frontend/backend seam, and these do not cross it — they are the frontend talking to itself.
  * Writing them into it would assert that the Go service serves them, which is false.
  */
-const handlers = toNextJsHandler(auth)
+// Load inside the protected call: dependency initialization errors can quote config values.
+async function handle(request: Request): Promise<Response> {
+  const { auth } = await import('@/lib/auth')
+  return auth.handler(request)
+}
 
-export const GET = withLogging(handlers.GET)
-export const POST = withLogging(handlers.POST)
+export const GET = withLogging(handle)
+export const POST = withLogging(handle)

@@ -203,7 +203,7 @@ The auth event still records the safe action, method, status and duration.
 A canary regression reproduced a raw exception escaping the old wrapper, then
 verified containment and private-free diagnostics after the change. A separate
 regression preserves a returned 429 Response with cookies and a private body.
-This covers errors reaching the wrapper, not module initialization failures,
+This covers errors reaching the wrapper, not initialization outside the protected handler,
 background work, already-written streaming errors or Next.js proxy failures.
 
 ## Application API proxy boundary (2026-12-16)
@@ -262,3 +262,15 @@ The nil-panic compatibility regression failed against the former deferred guard
 (exit0 instead of2). Subprocess checks now cover string/nil panics with both
 compatibility settings, verify inner cleanup defers run before fatal exit, and
 check normal work returns. Runtime and Node boundaries above remain out of scope.
+
+## Auth route initialization boundary
+
+The GET/POST auth route imports `lib/auth` inside its protected request handler,
+then calls `auth.handler(request)` (the same dispatch used by the installed Next
+adapter). This contains rejected module initialization before it reaches Next.js;
+normal module caching and auth behavior remain intact. The installed Better Auth
+URL utility interpolates invalid baseURL values into errors, making the boundary
+relevant to configuration privacy. A mocked module-initialization canary reproduced
+the previous route-import failure and verifies generic500/fixed diagnostics for
+both methods. This cannot suppress output a dependency writes before throwing;
+background work, other import sites and process-level output remain separate.
