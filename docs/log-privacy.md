@@ -274,3 +274,13 @@ relevant to configuration privacy. A mocked module-initialization canary reprodu
 the previous route-import failure and verifies generic500/fixed diagnostics for
 both methods. This cannot suppress output a dependency writes before throwing;
 background work, other import sites and process-level output remain separate.
+
+## Server-rendered session boundary
+
+`frontend/lib/session.ts` loads auth inside a guarded session lookup. Import and
+lookup failures emit a fixed diagnostic and propagate a new constant Error with
+no raw cause. They remain failures rather than becoming signed-out results.
+Successful collector/null results are preserved. Next's headers() call remains
+outside the catch to preserve framework request/control-flow exceptions.
+Module-failure and lookup canaries cover this boundary; dependency writes before
+throwing, other framework errors and process output remain separate review work.
