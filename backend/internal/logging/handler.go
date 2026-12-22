@@ -8,15 +8,26 @@ import (
 	"log/slog"
 )
 
+type errorDiagnostic struct {
+	Type     string `json:"type"`
+	SQLState string `json:"sqlstate,omitempty"`
+}
+
 // JSONHandler never serializes error messages, which may contain credentials,
 // SQL detail, or collector content. Call sites retain their operation message.
 func JSONHandler(w io.Writer) slog.Handler {
-	return slog.NewJSONHandler(w, &slog.HandlerOptions{ReplaceAttr: func(_ []string, a slog.Attr) slog.Attr {
+	return slog.NewJSONHandler(w, &slog.HandlerOptions{ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+		// ReplaceAttr skips group containers; drop every supplied error-group leaf.
+		for _, group := range groups {
+			if group == "error" {
+				return slog.Attr{}
+			}
+		}
 		if a.Key != "error" {
 			return a
 		}
 		value := a.Value.Any()
-		attrs := []any{slog.String("type", fmt.Sprintf("%T", value))}
+		diagnostic := errorDiagnostic{Type: fmt.Sprintf("%T", value)}
 		if err, ok := value.(error); ok {
 			var state interface{ SQLState() string }
 			if errors.As(err, &state) {
@@ -28,10 +39,12 @@ func JSONHandler(w io.Writer) slog.Handler {
 					}
 				}
 				if safe {
-					attrs = append(attrs, slog.String("sqlstate", code))
+					diagnostic.SQLState = code
 				}
 			}
 		}
-		return slog.Group("error", attrs...)
+		// A typed JSON value preserves the diagnostic shape without exposing its
+		// generated fields to the supplied-group filter above.
+		return slog.Any("error", diagnostic)
 	}})
 }
