@@ -287,13 +287,15 @@ throwing, other framework errors and process output remain separate review work.
 
 ## Structured error-group coverage
 
-The central JSON handler drops supplied leaves anywhere beneath an `error`
-group, including logger-bound attributes and WithGroup scopes. Go skips group
+The central handler replaces supplied error-group containers before JSON
+encoding, including logger-bound attributes, and discards new attributes in
+WithGroup("error") scopes. Go skips group
 containers in ReplaceAttr, so filtering only the error key did not cover these
 shapes. Canary tests reproduced the record/bound/scope bypasses and also cover
 nested request groups while preserving non-error fields. No current application caller
 using this shape was found; this hardens the shared boundary against shape changes.
 Generated type/validated SQLSTATE diagnostics use a typed JSON value and preserve
-the existing error object shape without entering the supplied-group leaf filter.
+the existing error object shape. Whole-group normalization avoids the standard
+handler group-state problem exposed when every leaf was removed.
 Supplied error groups lose all their leaves; pass an actual error attribute to
 retain its safe type/SQLSTATE diagnostic.
