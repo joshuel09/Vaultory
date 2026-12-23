@@ -112,8 +112,7 @@ func run() error {
 
 	errCh := make(chan error, 1)
 	go logging.RunFatal(func() {
-		slog.Info("vaultory-api listening", "addr", cfg.ListenAddr)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := httpapi.ListenAndServe(srv); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}
 	})
