@@ -110,7 +110,7 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
 | Emitter / source | Possible fields | Protection and remaining scope |
 |---|---|---|
 | `backend/cmd/vaultory-api/main.go` startup failure | Error | Global `logging.JSONHandler`: type and validated SQLSTATE, no error text. |
-| Same file, listening/shutdown/drained images | Configured listen address; count; static messages | Address is operator configuration, not a request address. Counts are operational. Do not put credentials in a listen address. |
+| Main shutdown/drain; `backend/internal/transport/httpapi/listen.go` bind | Count; static messages; successful-bind event | The bind event contains no configured address and is emitted only after net.Listen succeeds. Counts are operational. |
 | `backend/internal/transport/httpapi/server.go` request logger | Allowlisted method, registered route pattern, status, duration | No raw URL/query/body or peer address. Unmatched route is empty. |
 | `backend/internal/transport/httpapi/errors.go` response encoding / internal failure | Error; allowlisted method and static route pattern | Error attribute sanitization applies; client gets a generic response. |
 | `backend/internal/collection/image_cleanup.go` drain errors | Error and image UUID | Error text removed; image UUID identifies the retry queue entry. No storage key/path is logged. |
@@ -299,3 +299,14 @@ the existing error object shape. Whole-group normalization avoids the standard
 handler group-state problem exposed when every leaf was removed.
 Supplied error groups lose all their leaves; pass an actual error attribute to
 retain its safe type/SQLSTATE diagnostic.
+
+## Listener startup privacy
+
+The API transport binds the configured listener before emitting its fixed
+listening event. The address field is omitted entirely: malformed configuration
+can contain arbitrary text even when binding fails. Bind errors still propagate
+to the existing sanitized startup-error path; Server.Serve retains the configured
+HTTP behavior and shutdown sentinel. A malformed-address canary reproduced the
+old pre-bind leak/announcement. Tests now cover refused bind, successful ephemeral
+bind and server close without printing configured text. The event proves a bind,
+not complete application health or acceptance of a request.
