@@ -16,6 +16,10 @@ func TestEveryAPIResponseCarriesSecurityHeaders(t *testing.T) {
 	cookie := h.sessionFor(t, "a")
 
 	uploaded := upload(t, h, "photo.jpg", "image/jpeg", jpegBytes(t, 300, 400), cookie)
+	defer uploaded.Body.Close()
+	if uploaded.StatusCode != http.StatusCreated {
+		t.Fatal("fixture upload failed")
+	}
 	var img struct {
 		ID string `json:"id"`
 	}
@@ -27,11 +31,12 @@ func TestEveryAPIResponseCarriesSecurityHeaders(t *testing.T) {
 		name   string
 		path   string
 		cookie *http.Cookie
+		status int
 	}{
-		{"data", "/api/collectibles", cookie},
-		{"refusal (no session)", "/api/collectibles", nil},
-		{"image", "/api/images/" + img.ID + "/rendition", cookie},
-		{"no such route", "/api/nothing-here", cookie},
+		{"data", "/api/collectibles", cookie, http.StatusOK},
+		{"refusal (no session)", "/api/collectibles", nil, http.StatusUnauthorized},
+		{"image", "/api/images/" + img.ID + "/rendition", cookie, http.StatusOK},
+		{"no such route", "/api/nothing-here", cookie, http.StatusNotFound},
 	}
 	want := map[string]string{
 		"Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
@@ -42,6 +47,10 @@ func TestEveryAPIResponseCarriesSecurityHeaders(t *testing.T) {
 	for _, c := range cases {
 		req, _ := http.NewRequest(http.MethodGet, h.server.URL+c.path, nil)
 		resp := h.do(t, req, c.cookie)
+		defer resp.Body.Close()
+		if resp.StatusCode != c.status {
+			t.Fatalf("%s: expected status%d, got%d", c.name, c.status, resp.StatusCode)
+		}
 		for header, value := range want {
 			if got := resp.Header.Values(header); len(got) != 1 || got[0] != value {
 				t.Errorf("%s (%d): %s = %q, want exactly %q", c.name, resp.StatusCode, header, got, value)

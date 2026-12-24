@@ -54,3 +54,6 @@ export function staticSecurityHeaders({ production }: { production: boolean }) {
     ...(production ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : []),
   ]
 }
+
+/** API responses, including auth and gateway failures, are data rather than pages. */
+export const API_CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'"

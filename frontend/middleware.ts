@@ -20,7 +20,7 @@ const SESSION_COOKIES = ['better-auth.session_token', '__Secure-better-auth.sess
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
-  if (pathname.startsWith('/collection')) {
+  if (pathname === '/collection' || pathname.startsWith('/collection/')) {
     const signedIn = SESSION_COOKIES.some((name) => request.cookies.has(name))
     if (!signedIn) {
       const url = new URL('/sign-in', request.url)
@@ -40,8 +40,8 @@ export function middleware(request: NextRequest) {
 export const config = {
   /*
    * Every page — not the API, which is data and has its own headers (the Go service's, and
-   * next.config.ts's for Better Auth's routes), and not the framework's static files, which carry
-   * no inline script.
+   * next.config.ts's for Better Auth's routes), and not the framework's static/image routes. File-like public URLs still run
+   * here because a missing asset can produce an HTML404 that needs the policy.
    */
-  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|webp|svg|ico|woff2?)$).*)'],
+  matcher: ['/((?!api(?:/|$)|_next/static(?:/|$)|_next/image(?:/|$)).*)'],
 }

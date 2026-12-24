@@ -1,5 +1,5 @@
 import { headers } from 'next/headers'
-import { auth } from '@/lib/auth'
+import { authDependencyLogger } from '@/lib/dependency-logging'
 
 /**
  * The signed-in collector, or null.
@@ -10,6 +10,15 @@ import { auth } from '@/lib/auth'
  * job, on every request, and this value is not sent to it.
  */
 export async function currentCollector() {
-  const session = await auth.api.getSession({ headers: await headers() })
-  return session?.user ?? null
+  // Next uses headers() for request/control-flow tracking; preserve those exceptions.
+  const requestHeaders = await headers()
+  try {
+    const { auth } = await import('@/lib/auth')
+    const session = await auth.api.getSession({ headers: requestHeaders })
+    return session?.user ?? null
+  } catch {
+    authDependencyLogger.log('error')
+    // Do not attach the original cause: framework diagnostics may serialize it.
+    throw new Error('Session lookup failed')
+  }
 }

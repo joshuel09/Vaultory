@@ -103,6 +103,7 @@ test.describe('security headers', () => {
       expect(headers['x-frame-options'], kind).toBe('DENY')
       expect(headers['x-content-type-options'], kind).toBe('nosniff')
       expect(headers['referrer-policy'], kind).toBe('strict-origin-when-cross-origin')
+      if (kind !== 'page') expect(headers['content-security-policy'], kind).toBe("default-src 'none'; frame-ancestors 'none'")
     }
     expect(responses['API through the frontend'].headers()['content-security-policy']).toBe(
       "default-src 'none'; frame-ancestors 'none'",

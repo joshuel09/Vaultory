@@ -1,7 +1,7 @@
 import { authDependencyLogger } from '@/lib/dependency-logging'
 import { betterAuth } from 'better-auth'
 import { createAuthMiddleware } from 'better-auth/api'
-import { Pool } from 'pg'
+import { authPool as pool } from '@/lib/auth-database'
 import { send } from '@/lib/mail'
 import { verificationMessage, resetMessage } from '@/lib/messages'
 import { createHash } from 'node:crypto'
@@ -15,10 +15,9 @@ import { recordAccountEvent, signInEvent } from '@/lib/audit'
  * remains the only thing that authorizes access to a vault — see
  * specs/004-collector-authentication/contracts/README.md.
  *
- * The connection below uses a restricted role with no access to any collection table, so a bug
+ * The imported database connection uses a restricted role with no access to any collection table, so a bug
  * here cannot read a collection even though this process holds a database handle.
  */
-const pool = new Pool({ connectionString: process.env.BETTER_AUTH_DATABASE_URL })
 
 /** Keys the sign-in lock's address hashes (feature 013); the same secret Better Auth signs with. */
 const lockoutSecret = process.env.BETTER_AUTH_SECRET ?? ''
