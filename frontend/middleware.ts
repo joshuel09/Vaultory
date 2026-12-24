@@ -40,8 +40,8 @@ export function middleware(request: NextRequest) {
 export const config = {
   /*
    * Every page — not the API, which is data and has its own headers (the Go service's, and
-   * next.config.ts's for Better Auth's routes), and not the framework's static/image routes. File-like public URLs still run
-   * here because a missing asset can produce an HTML404 that needs the policy.
+   * next.config.ts's for Better Auth's routes), and not the framework's static/image routes.
+   * File-like public URLs still run here: a missing asset can return HTML that needs the policy.
    */
   matcher: ['/((?!api(?:/|$)|_next/static(?:/|$)|_next/image(?:/|$)).*)'],
 }

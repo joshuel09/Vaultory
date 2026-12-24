@@ -28,8 +28,8 @@ const nextConfig: NextConfig = {
   },
   /**
    * The headers every response carries, page or not: framing, type sniffing, referrer, and HSTS in a
-   * production build (feature 015). The content security policy is not here — it carries a fresh
-   * nonce per request, so middleware.ts sets it.
+   * production build (feature 015). Middleware sets the fresh nonce policy for pages; API routes
+   * receive a fixed data-only policy here, including auth and locally generated gateway errors.
    */
   async headers() {
     return [
