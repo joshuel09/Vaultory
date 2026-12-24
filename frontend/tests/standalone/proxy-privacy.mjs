@@ -10,6 +10,16 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, URL } from 'node:url'
 
 const { fetch, AbortSignal } = globalThis
+function assertAPIHeaders(response) {
+  const expected = {
+    'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+    'x-frame-options': 'DENY',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'strict-transport-security': 'max-age=31536000; includeSubDomains',
+  }
+  for (const [key, value] of Object.entries(expected)) assert.equal(response.headers.get(key), value)
+}
 const marker = 'private-proxy-canary'
 let phase = 'startup'
 let output = ''
@@ -18,6 +28,10 @@ let child
 let upstreamClosed = false
 const upstream = createServer(async (req, res) => {
   try {
+    res.setHeader('content-security-policy', "default-src 'none'; frame-ancestors 'none'")
+    res.setHeader('x-frame-options', 'DENY')
+    res.setHeader('x-content-type-options', 'nosniff')
+    res.setHeader('referrer-policy', 'strict-origin-when-cross-origin')
     if (req.url.startsWith('/api/stream')) {
       res.writeHead(200); res.write(marker)
       setTimeout(() => res.destroy(), 50)
@@ -74,8 +88,14 @@ try {
     await delay(100)
   }
   assert.ok(ready)
+  phase = 'file-like HTML404 policy'
+  const missing = await fetch(origin + '/missing-security-fixture.svg')
+  assert.equal(missing.status, 404)
+  assert.match(missing.headers.get('content-security-policy') ?? '', /'nonce-[^']+'/)
+  await missing.text()
   phase = 'query and cookie forwarding'
   const normal = await fetch(origin + '/api/probe?q=' + marker, { headers: { cookie: 'session=' + marker } })
+  assertAPIHeaders(normal)
   assert.deepEqual(await normal.json(), { url: '/api/probe?q=' + marker, cookie: 'session=' + marker })
   phase = 'large streaming request'
   const bytes = Buffer.alloc(10 * 1024 * 1024 + 4096)
@@ -96,6 +116,7 @@ try {
   upstreamClosed = true
   const failure = await fetch(origin + '/api/probe?q=' + marker, { headers: { cookie: 'session=' + marker } })
   assert.equal(failure.status, 502)
+  assertAPIHeaders(failure)
   assert.deepEqual(await failure.json(), { error: { code: 'internal_error', message: 'Something went wrong. Please try again.' } })
   phase = 'framework output privacy'
   await delay(100)

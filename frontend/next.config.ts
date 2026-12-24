@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { API_CONTENT_SECURITY_POLICY, staticSecurityHeaders } from './lib/security-headers'
 
 /** Browser API calls use the same-origin app/api/[...path] transport; Go owns authorization. */
 const nextConfig: NextConfig = {
@@ -24,6 +25,20 @@ const nextConfig: NextConfig = {
    */
   outputFileTracingExcludes: {
     '*': ['node_modules/sharp/**', 'node_modules/@img/**', 'node_modules/typescript/**'],
+  },
+  /**
+   * The headers every response carries, page or not: framing, type sniffing, referrer, and HSTS in a
+   * production build (feature 015). Middleware sets the fresh nonce policy for pages; API routes
+   * receive a fixed data-only policy here, including auth and locally generated gateway errors.
+   */
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: staticSecurityHeaders({ production: process.env.NODE_ENV === 'production' }),
+      },
+      { source: '/api/:path*', headers: [{ key: 'Content-Security-Policy', value: API_CONTENT_SECURITY_POLICY }] },
+    ]
   },
   experimental: {
     // Keep middleware body cloning above Go's 10 MiB image + 1 MiB envelope limit.
