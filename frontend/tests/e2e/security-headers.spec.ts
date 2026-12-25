@@ -38,7 +38,7 @@ async function register(page: Page) {
 
 test.describe('security headers', () => {
   // FR-007, SC-001: every page works with no violation — signed out, then signed in, including
-  // adding a collectible with a photograph (previewed from the file) and editing it.
+  // adding a collectible with an uploaded photograph preview and editing it.
   test('every page loads with no policy violation', async ({ page }) => {
     const violations = await watchViolations(page)
 

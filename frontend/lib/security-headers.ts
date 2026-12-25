@@ -2,8 +2,8 @@
  * Security headers (feature 015, issue #101), in one place so the middleware, the configuration and
  * the tests agree on them.
  *
- * Every resource is same-origin: the API is proxied under /api, fonts are self-hosted, and there
- * are no third-party scripts, styles or images. The policy allows exactly that, and nothing else.
+ * Current network resources are same-origin: the API is proxied under /api, and the interface uses
+ * system fonts. See specs/015-security-headers/resource-audit.md for measured policy requirements.
  */
 
 /**
@@ -11,8 +11,8 @@
  * own — and 'strict-dynamic' lets those load the chunks they need without listing them. Inline
  * script without the nonce, which is what injected markup would carry, does not run.
  *
- * Styles may be inline: they cannot run code, and the interface sets some on elements. Images may
- * come from blob: and data: because an upload is previewed from the file before it is sent.
+ * Styles may be inline for animation delays and chart widths. The original policy also permits
+ * blob:/data: images; current photo previews use uploaded, authorized same-origin renditions.
  *
  * Development adds 'unsafe-eval', which the framework's tooling needs, and nothing else.
  */
