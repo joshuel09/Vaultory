@@ -7,9 +7,9 @@
  */
 
 /**
- * The page policy. Scripts run only if they carry this response's nonce — the framework marks its
- * own — and 'strict-dynamic' lets those load the chunks they need without listing them. Inline
- * script without the nonce, which is what injected markup would carry, does not run.
+ * The framework marks its initial scripts with this response's nonce. 'strict-dynamic' trusts
+ * chunks loaded by those scripts without separate host allowlists. Inline script injected into
+ * markup without the nonce does not run.
  *
  * Styles may be inline for animation delays and chart widths. The original policy also permits
  * blob:/data: images; current photo previews use uploaded, authorized same-origin renditions.
