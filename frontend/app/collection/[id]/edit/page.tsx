@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { cookies } from 'next/headers'
+import { backendJSON, fetchBackend } from '@/lib/server-backend'
 import { notFound, redirect } from 'next/navigation'
 import { EditCollectibleForm } from '@/components/collection/EditCollectibleForm'
 import { safeRedirect } from '@/lib/safe-redirect'
@@ -14,14 +15,12 @@ import type { Collectible } from '@/lib/api/types'
 // to refuse. Never serve a cached one.
 export const dynamic = 'force-dynamic'
 
-const BACKEND = process.env.VAULTORY_BACKEND_ORIGIN ?? 'http://127.0.0.1:8080'
-
 async function fetchCollectible(id: string): Promise<Collectible> {
-  // Server-side, the Next.js rewrite is not in play, so this goes to the Go service directly — and
+  // Server-side, the browser API route is not in play, so this goes to the Go service directly — and
   // must forward the collector's cookie itself, or the request arrives with no identity and is
-  // refused (FR-033). Browser-side requests carry it automatically through the same-origin rewrite.
+  // refused (FR-033). Browser-side requests carry it automatically through the same-origin API route.
   const cookieHeader = (await cookies()).toString()
-  const response = await fetch(new URL(`/api/collectibles/${encodeURIComponent(id)}`, BACKEND), {
+  const response = await fetchBackend(`/api/collectibles/${encodeURIComponent(id)}`, {
     headers: cookieHeader ? { cookie: cookieHeader } : {},
     cache: 'no-store',
   })
@@ -47,7 +46,7 @@ async function fetchCollectible(id: string): Promise<Collectible> {
     // designed state, which now means what it says.
     throw new Error(`collectible request failed with ${response.status}`)
   }
-  return (await response.json()) as Collectible
+  return backendJSON<Collectible>(response)
 }
 
 export default async function EditCollectiblePage({
