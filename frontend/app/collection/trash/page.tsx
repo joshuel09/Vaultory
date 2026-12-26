@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { cookies } from 'next/headers'
+import { backendJSON, fetchBackend } from '@/lib/server-backend'
 import { redirect } from 'next/navigation'
 import { TrashList } from '@/components/collection/TrashList'
 import type { TrashPage } from '@/lib/api/types'
@@ -13,12 +14,10 @@ import { TRASH_RETENTION_DAYS } from '@/lib/trash-retention'
 // Per collector, and changes with every deletion and restore.
 export const dynamic = 'force-dynamic'
 
-const BACKEND = process.env.VAULTORY_BACKEND_ORIGIN ?? 'http://127.0.0.1:8080'
-
 async function fetchFirstPage(): Promise<TrashPage> {
-  // Server-side the rewrite is not in play, so this reaches Go directly and forwards the cookie.
+  // Server-side the browser API route is not in play, so this reaches Go directly and forwards the cookie.
   const cookieHeader = (await cookies()).toString()
-  const response = await fetch(new URL('/api/trash', BACKEND), {
+  const response = await fetchBackend('/api/trash', {
     headers: cookieHeader ? { cookie: cookieHeader } : {},
     cache: 'no-store',
   })
@@ -28,7 +27,7 @@ async function fetchFirstPage(): Promise<TrashPage> {
   if (!response.ok) {
     throw new Error(`trash request failed with ${response.status}`)
   }
-  return (await response.json()) as TrashPage
+  return backendJSON<TrashPage>(response)
 }
 
 export default async function TrashPageRoute() {

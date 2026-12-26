@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { cookies } from 'next/headers'
+import { backendJSON, fetchBackend } from '@/lib/server-backend'
 import { redirect } from 'next/navigation'
 import { CollectionSummary } from '@/components/collection/CollectionSummary'
 import { StatusBreakdown } from '@/components/collection/StatusBreakdown'
@@ -18,13 +19,11 @@ import type { CollectionStatistics } from '@/lib/api/types'
 // there is nothing to go stale (FR-039).
 export const dynamic = 'force-dynamic'
 
-const BACKEND = process.env.VAULTORY_BACKEND_ORIGIN ?? 'http://127.0.0.1:8080'
-
 async function fetchStatistics(): Promise<CollectionStatistics> {
-  // Server-side the Next.js rewrite is not in play, so this reaches Go directly and must forward
+  // Server-side the browser API route is not in play, so this reaches Go directly and must forward
   // the collector's cookie itself; without it the request arrives with no identity and is refused.
   const cookieHeader = (await cookies()).toString()
-  const response = await fetch(new URL('/api/collectibles/statistics', BACKEND), {
+  const response = await fetchBackend('/api/collectibles/statistics', {
     headers: cookieHeader ? { cookie: cookieHeader } : {},
     cache: 'no-store',
   })
@@ -37,7 +36,7 @@ async function fetchStatistics(): Promise<CollectionStatistics> {
   if (!response.ok) {
     throw new Error(`statistics request failed with ${response.status}`)
   }
-  return (await response.json()) as CollectionStatistics
+  return backendJSON<CollectionStatistics>(response)
 }
 
 export default async function CollectionStatisticsPage() {

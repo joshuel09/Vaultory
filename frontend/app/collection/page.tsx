@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { cookies } from 'next/headers'
+import { backendJSON, fetchBackend } from '@/lib/server-backend'
 import { redirect } from 'next/navigation'
 import { CollectionGallery } from '@/components/collection/CollectionGallery'
 import { StatusFilter } from '@/components/collection/StatusFilter'
@@ -20,24 +21,23 @@ import { galleryHref, isFiltered, type GalleryFilter } from '@/lib/gallery-link'
 // A collection is per-collector and changes as they add to it.
 export const dynamic = 'force-dynamic'
 
-const BACKEND = process.env.VAULTORY_BACKEND_ORIGIN ?? 'http://127.0.0.1:8080'
-
 async function fetchFirstPage(filter: GalleryFilter): Promise<CollectionPage> {
-  // Server-side, the rewrite is not in play, so this goes to the backend directly — and must
+  // Server-side, the browser API route is not in play, so this goes to the backend directly — and must
   // forward the collector's cookie itself, or the request arrives with no identity and is refused
-  // (FR-029). Browser-side requests carry it automatically via the same-origin rewrite.
+  // (FR-029). Browser-side requests carry it automatically via the same-origin API route.
   const cookieHeader = (await cookies()).toString()
-  const url = new URL('/api/collectibles', BACKEND)
+  const params = new URLSearchParams()
   // Null means no filter; the empty string is a filter — the pieces recording no series at all.
   // Truthiness cannot tell the two apart, and getting it wrong here makes the statistics'
   // unspecified group link to the whole vault (008 FR-031).
-  if (filter.status != null) url.searchParams.set('status', filter.status)
-  if (filter.series != null) url.searchParams.set('series', filter.series)
-  if (filter.manufacturer != null) url.searchParams.set('manufacturer', filter.manufacturer)
-  if (filter.q) url.searchParams.set('q', filter.q)
-  if (filter.sort) url.searchParams.set('sort', filter.sort)
+  if (filter.status != null) params.set('status', filter.status)
+  if (filter.series != null) params.set('series', filter.series)
+  if (filter.manufacturer != null) params.set('manufacturer', filter.manufacturer)
+  if (filter.q) params.set('q', filter.q)
+  if (filter.sort) params.set('sort', filter.sort)
 
-  const response = await fetch(url, {
+  const query = params.toString()
+  const response = await fetchBackend('/api/collectibles' + (query ? `?${query}` : ''), {
     headers: cookieHeader ? { cookie: cookieHeader } : {},
     cache: 'no-store',
   })
@@ -58,7 +58,7 @@ async function fetchFirstPage(filter: GalleryFilter): Promise<CollectionPage> {
     // designed state (FR-043), which now means what it says.
     throw new Error(`collection request failed with ${response.status}`)
   }
-  return (await response.json()) as CollectionPage
+  return backendJSON<CollectionPage>(response)
 }
 
 export default async function CollectionPage({

@@ -310,3 +310,28 @@ HTTP behavior and shutdown sentinel. A malformed-address canary reproduced the
 old pre-bind leak/announcement. Tests now cover refused bind, successful ephemeral
 bind and server close without printing configured text. The event proves a bind,
 not complete application health or acceptance of a request.
+
+## Server-rendered backend failure boundary (issue #204)
+
+The gallery, statistics, Trash and edit pages use `lib/server-backend.ts` for
+backend URL construction/fetch and response JSON decoding. A failure emits only
+`backend_request_failed` and throws `Backend request failed`, without the original
+Error or cause. Native JSON parsing errors can quote response content; a negative
+control using a real Response and the installed Next error logger reproduced that
+output. Before the fix, all four render functions let that error and injected
+transport errors escape unchanged; eight privacy regressions failed.
+
+Cookie access remains outside this boundary to preserve framework request tracking
+and control-flow exceptions. Responses are returned unchanged, so the pages still
+handle401 redirects, edit404 and other HTTP statuses before decoding. Cookies,
+no-store, generated response types and gallery filters remain in their existing
+presentation/transport roles; Go still authorizes every request.
+
+The24 regressions cover native malformed JSON, rejected fetches, invalid origin
+configuration, unchanged response/body/headers, successful rendering, cookie
+forwarding, redirects, not-found and cookie control-flow exceptions. The logger
+negative control verifies the installed framework sink; it is not a live
+malformed-upstream experiment against a running Next stack. This does not sanitize
+output written inside dependencies before they throw, arbitrary rendering errors
+from successfully decoded data, or background/process output. Broader #186/#117
+scope and identifier/retention policy remain open.
