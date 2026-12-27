@@ -152,8 +152,9 @@ from live-tested coverage. It is not a claim that every dependency failure is sa
   verified, while console output contains only fixed diagnostics. The installed
   logger obtains this delegate from endpoint context. Outside that context it
   falls back to its default console logger (also verified as a negative control);
-  actual initialization/background paths
-  remain unverified. A second real-router regression injects a pre-endpoint
+  the default context task runner and real plugin initialization failures are now
+  verified separately below. Other direct/global writes and detached work remain
+  unverified. A second real-router regression injects a pre-endpoint
   onRequest exception: the existing application wrapper contains it as a generic
   500 and safe diagnostics. No new production error hook is needed for these
   verified cases.
@@ -335,3 +336,31 @@ malformed-upstream experiment against a running Next stack. This does not saniti
 output written inside dependencies before they throw, arbitrary rendering errors
 from successfully decoded data, or background/process output. Broader #186/#117
 scope and identifier/retention policy remain open.
+
+## Real auth context and task diagnostics (issue #206)
+
+`auth-context-privacy.test.ts` uses the installed Better Auth library and memory
+adapter, without mocking its logger, router or context implementation. Outside
+endpoint context, a default-logger negative control prints a rejected task’s
+synthetic error. With the application’s `authDependencyLogger`, the same public
+`$context.runInBackgroundOrAwait` path emits only the fixed auth_dependency/error
+event and consumes the rejection, including its nested cause. Successful tasks
+complete without failure diagnostics.
+
+The current application does not configure `advanced.backgroundTasks.handler`.
+The installed helper therefore awaits tasks, catches failures and uses its
+context’s configured logger. Its name alone is not evidence of detached scheduling.
+Verification-email and sign-up dependency routes use this helper. The test covers
+the helper/logger boundary, not live SMTP delivery or a custom scheduler.
+
+Two additional real-library tests inject synchronous and asynchronous plugin
+initialization failures, verify the public context rejects with that exact injected
+Error, and call the existing application route wrapper. Both receive generic500
+JSON and fixed dependency diagnostics without the original message/cause in
+captured error/auth-event output. No new production hook or dependency patch is
+needed for these cases.
+
+These five bounded tests do not certify arbitrary plugin writes before throwing,
+all initialization paths, direct global fallback logging, a detached handler not
+configured here, or Node/process output. Existing module-import and session guards
+remain; #186/#117 and identifier/retention policy stay open.
