@@ -74,6 +74,7 @@ func run() error {
 	}
 
 	service := collection.NewService(postgres.NewStore(pool), images, cfg.IdempotencyWindow)
+	defer service.StopBackground() // before the earlier deferred pool.Close, on every return path
 
 	// Files belonging to images deleted before the last shutdown.
 	//
@@ -96,6 +97,8 @@ func run() error {
 	}
 	// Audit entries past their year (feature 014, FR-007): one batch, for the same reasons.
 	service.PurgeExpiredAudit(ctx)
+	// One bounded pass for retry records that expired while the service was down.
+	service.PurgeExpiredSubmissions(ctx)
 
 	server := httpapi.NewServer(service, resolver)
 
@@ -125,9 +128,7 @@ func run() error {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		err := srv.Shutdown(shutdownCtx)
-		// A sweep an upload started may still be running; let it finish its batch rather than cut
-		// it off. Each is bounded, so this is too (feature 009, FR-009).
-		service.WaitForBackground()
+		// The deferred final stop gates late handlers and drains maintenance before pool.Close.
 		return err
 	}
 }

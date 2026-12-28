@@ -21,7 +21,7 @@ Pre-design and post-design PASS: Go owns maintenance; monetary and collector dat
 - `backend/internal/store/postgres/submissions.go`: PurgeExpiredSubmissions(ctx,window,limit).
 - `backend/tests/integration/submission_cleanup_test.go`: safety, locking, count, cancellation and actual-query EXPLAIN.
 - `backend/tests/unit/submission_cleanup_test.go`: invalid arguments fail before database access.
-- Later156: reuse Service’s existing concrete *postgres.Store for service maintenance and startup/add lifecycle.
+- 156: service maintenance and startup/add lifecycle reuse Service’s existing concrete *postgres.Store.
 - Later157: retry/concurrency lifecycle verification and deferred-item reconciliation.
 
 ## Phase0 — Research
@@ -37,3 +37,11 @@ Planned lifecycle batch100 uses the same service window; wiring must run outside
 ## Implementation and verification
 
 TDD for storage behavior, then full backend checks and make test in an isolated project. Trace the actual executed SQL for EXPLAIN ANALYZE/BUFFERS rather than testing a separately handwritten approximation. Roll back destructive EXPLAIN runs. Observe natural planner choices without disabling sequential scans. Record both sparse-expired and empty-expired results, index names and bounded selection rows without identifiers.
+
+## Lifecycle slice156 — 2026-12-28
+
+Implement T006/T007 using the existing concrete Store, atomic gates, background WaitGroup and RunFatal pattern. Run one100-row batch synchronously at startup before serving. After a committed new Add (not a refusal or replay), start at most one per-service submission-cleanup goroutine; overlapping activity is coalesced, not queued. A later eligible add can run the next batch. Image maintenance retains its own gate.
+
+Both startup and activity calls use the service’s configured idempotencyWindow and a one-minute timeout. Post-add work uses WithoutCancel to survive request cancellation while retaining context values. Errors produce only the existing sanitized slog error attribute and static operation label; successes log positive counts only. A cleanup failure cannot change a committed Add result. WaitForBackground remains the reusable drain barrier after active request work has quiesced. A final StopBackground closes registration under the same mutex as WaitGroup.Add, then drains; main defers it before pool.Close on every return path. Both upload and submission jobs use this registration gate, so handlers outliving HTTP shutdown cannot register later maintenance.
+
+Verify real startup using a subprocess and the isolated test database; verify post-add triggering, coalescing, request independence, drain waits and failure isolation using the actual Store plus deterministic pgx tracer barriers. Update storage fixtures so setup Add maintenance finishes before timestamps are aged. Broader cleanup/live-retry races and parent106 closure remain157.

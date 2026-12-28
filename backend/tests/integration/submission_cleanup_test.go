@@ -23,6 +23,7 @@ func cleanupFixture(t *testing.T, svc *collection.Service, collector uuid.UUID, 
 	if err != nil || len(violations) != 0 {
 		t.Fatalf("seed cleanup fixture: %v", err)
 	}
+	svc.WaitForBackground()
 	return r.Row.Collectible.ID
 }
 
@@ -44,6 +45,12 @@ func TestSubmissionCleanupPreservesLiveKeysAndParentData(t *testing.T) {
 			collector = collectorB
 		}
 		cleanupFixture(t, svc, collector, key)
+	}
+	for i, key := range []string{"oldest", "older", "old", "expired"} {
+		collector := collectorA
+		if i%2 == 1 {
+			collector = collectorB
+		}
 		ageSubmission(t, collector, key, 72-i)
 	}
 	img, err := s.InsertImage(ctx, postgres.Image{ID: uuid.New(), CollectorID: collectorA, OriginalKey: "cleanup-original", RenditionKey: "cleanup-rendition", ContentType: "image/jpeg", ByteSize: 1, Width: 1, Height: 1})
@@ -87,8 +94,10 @@ func TestSubmissionCleanupPreservesLiveKeysAndParentData(t *testing.T) {
 func TestSubmissionCleanupSkipsLockedCandidates(t *testing.T) {
 	s, svc := freshStore(t)
 	ctx := context.Background()
-	for i, key := range []string{"locked", "available"} {
+	for _, key := range []string{"locked", "available"} {
 		cleanupFixture(t, svc, collectorA, key)
+	}
+	for i, key := range []string{"locked", "available"} {
 		ageSubmission(t, collectorA, key, 72-i)
 	}
 	tx, err := pool.Begin(ctx)

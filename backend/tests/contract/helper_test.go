@@ -89,7 +89,10 @@ func newHarness(t *testing.T) *harness {
 
 	resolver := identity.NewSessionResolver(pool, devSecret)
 	srv := httptest.NewServer(httpapi.NewServer(svc, resolver).Routes())
-	t.Cleanup(srv.Close)
+	t.Cleanup(func() {
+		srv.Close()
+		svc.StopBackground()
+	})
 	return &harness{
 		server: srv, collectorA: collectorA, collectorB: collectorB,
 		userA: userA, userB: userB,
