@@ -21,10 +21,11 @@ type Service struct {
 	idempotencyWindow time.Duration
 	now               func() time.Time
 
-	// Work an upload starts but does not wait for: the abandoned-upload sweep (feature 009,
-	// FR-009). sweeping keeps it to one at a time; background lets shutdown and tests wait for it.
-	sweeping   atomic.Bool
-	background sync.WaitGroup
+	// Each activity type coalesces its work independently. Shutdown/tests drain
+	// both bounded jobs through the shared background group.
+	sweeping           atomic.Bool
+	purgingSubmissions atomic.Bool
+	background         sync.WaitGroup
 }
 
 func NewService(
@@ -41,7 +42,8 @@ func NewService(
 }
 
 // WaitForBackground returns once work the service started in the background has finished. Each
-// piece is bounded (see sweepAfterUpload), so this does not wait indefinitely.
+// piece is bounded (see sweepAfterUpload and purgeSubmissionsAfterAdd). Call after
+// active request work has quiesced; this is a drain barrier, not a closed queue.
 func (s *Service) WaitForBackground() { s.background.Wait() }
 
 // SetClock replaces the clock. Tests use it so date rules are deterministic rather than dependent

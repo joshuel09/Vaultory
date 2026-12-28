@@ -84,5 +84,8 @@ func (s *Service) Add(
 	if err != nil {
 		return AddResult{}, nil, err
 	}
+	if !res.Existing {
+		s.purgeSubmissionsAfterAdd(ctx)
+	}
 	return AddResult{Row: res.Row, Existing: res.Existing}, nil, nil
 }

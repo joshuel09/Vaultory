@@ -96,6 +96,8 @@ func run() error {
 	}
 	// Audit entries past their year (feature 014, FR-007): one batch, for the same reasons.
 	service.PurgeExpiredAudit(ctx)
+	// One bounded pass for retry records that expired while the service was down.
+	service.PurgeExpiredSubmissions(ctx)
 
 	server := httpapi.NewServer(service, resolver)
 
@@ -125,8 +127,7 @@ func run() error {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		err := srv.Shutdown(shutdownCtx)
-		// A sweep an upload started may still be running; let it finish its batch rather than cut
-		// it off. Each is bounded, so this is too (feature 009, FR-009).
+		// Activity maintenance may still be running; let its bounded batches finish.
 		service.WaitForBackground()
 		return err
 	}

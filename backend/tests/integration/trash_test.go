@@ -356,6 +356,7 @@ func TestPurgeDestroysExpiredTrashAndItsPhotographs(t *testing.T) {
 		t.Fatalf("image store: %v", err)
 	}
 	svc := collection.NewService(postgres.NewStore(pool), images, 24*time.Hour)
+	t.Cleanup(svc.WaitForBackground)
 
 	fresh := addWith(t, svc, collectorA, "purge-fresh", "Recent", true)
 	var expired []postgres.Row
