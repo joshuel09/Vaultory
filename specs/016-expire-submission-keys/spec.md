@@ -2,7 +2,7 @@
 
 **Feature Branch**: `155-expired-submission-batches`
 **Created**: 2026-12-28
-**Status**: Specified; implementation split across #155, #156 and #157
+**Status**: Storage phase implemented under #155; lifecycle #156 and full concurrency #157 pending
 **Input**: Issue106: reclaim expired submission keys in bounded maintenance without weakening feature001 FR-047.
 
 ## User Scenarios & Testing
@@ -34,7 +34,7 @@ Empty backlog; exactly-at-cutoff keys; nonpositive window/batch arguments; overl
 
 ## Requirements
 
-- **FR-001**: Remove only keys outside the configured idempotency window, using the same database time/precision and inverse comparison as existing retry lookup: a key at the cutoff is expired.
+- **FR-001**: Remove only keys outside the configured idempotency window, using the same time basis/precision and inverse comparison as existing retry lookup: a key at the cutoff is expired.
 - **FR-002**: A call removes at most its positive batch allowance, oldest eligible entries first, returns its removal count, and can be repeated safely.
 - **FR-003**: Preserve all live keys, collectibles, images and audit events; maintenance exposes no collector content or key values.
 - **FR-004**: Overlapping maintenance calls must not count the same removal twice; busy candidates may be skipped. Failed/canceled work must not corrupt metadata.

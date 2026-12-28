@@ -5,12 +5,12 @@
 
 ## Phase2 — US1 storage safety (issue155)
 Goal: remove expired metadata safely; independently test mixed rows and live retries.
-- [ ] T002 [US1] Add real integration and invalid-input tests in `backend/tests/integration/submission_cleanup_test.go`, `backend/tests/unit/submission_cleanup_test.go` (FR-001–004,007,008; SC-001,002).
-- [ ] T003 [US1] Implement `backend/internal/store/postgres/submissions.go`, reusing existing time index and composite key; no new migration (FR-001–005,008).
+- [x] T002 [US1] Add real integration and invalid-input tests in `backend/tests/integration/submission_cleanup_test.go`, `backend/tests/unit/submission_cleanup_test.go` (FR-001–004,007,008; SC-001,002).
+- [x] T003 [US1] Implement `backend/internal/store/postgres/submissions.go`, reusing existing time index and composite key; no new migration (FR-001–005,008).
 
 ## Phase3 — US2 bounded storage work (issue155)
-- [ ] T004 [US2] Trace actual cleanup SQL and measure rollback-protected EXPLAIN with50,000 live keys, sparse/empty expired candidates, locking and cancellation in `backend/tests/integration/submission_cleanup_test.go` (FR-004,005; SC-003,004).
-- [ ] T005 Run backend quality gates/isolated database suite; record aggregate evidence in `quickstart.md`, finish storage PR155 (SC-001–004 within storage scope).
+- [x] T004 [US2] Trace actual cleanup SQL and measure rollback-protected EXPLAIN with50,000 live keys, sparse/empty expired candidates, locking and cancellation in `backend/tests/integration/submission_cleanup_test.go` (FR-004,005; SC-003,004).
+- [x] T005 Run backend quality gates/isolated database suite; record aggregate evidence in `quickstart.md`, prepare storage PR155 (SC-001–004 within storage scope).
 
 ## Phase4 — Lifecycle (issue156; not current PR)
 - [ ] T006 [US2] Extend collection store/service maintenance in `backend/internal/collection/`; use shared window, positive batch100, safe logs, existing tracked background lifecycle and startup in `backend/cmd/vaultory-api/main.go` (FR-006,008).
