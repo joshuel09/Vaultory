@@ -37,3 +37,11 @@ Planned lifecycle batch100 uses the same service window; wiring must run outside
 ## Implementation and verification
 
 TDD for storage behavior, then full backend checks and make test in an isolated project. Trace the actual executed SQL for EXPLAIN ANALYZE/BUFFERS rather than testing a separately handwritten approximation. Roll back destructive EXPLAIN runs. Observe natural planner choices without disabling sequential scans. Record both sparse-expired and empty-expired results, index names and bounded selection rows without identifiers.
+
+## Lifecycle slice156 — 2026-12-28
+
+Implement T006/T007 using the existing concrete Store, atomic gates, background WaitGroup and RunFatal pattern. Run one100-row batch synchronously at startup before serving. After a committed new Add (not a refusal or replay), start at most one per-service submission-cleanup goroutine; overlapping activity is coalesced, not queued. A later eligible add can run the next batch. Image maintenance retains its own gate.
+
+Both startup and activity calls use the service’s configured idempotencyWindow and a one-minute timeout. Post-add work uses WithoutCancel to survive request cancellation while retaining context values. Errors produce only the existing sanitized slog error attribute and static operation label; successes log positive counts only. A cleanup failure cannot change a committed Add result. WaitForBackground remains the existing drain barrier after active request work has quiesced, not a permanently closed queue.
+
+Verify real startup using a subprocess and the isolated test database; verify post-add triggering, coalescing, request independence, drain waits and failure isolation using the actual Store plus deterministic pgx tracer barriers. Update storage fixtures so setup Add maintenance finishes before timestamps are aged. Broader cleanup/live-retry races and parent106 closure remain157.
