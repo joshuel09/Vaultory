@@ -21,7 +21,7 @@ Pre-design and post-design PASS: Go owns maintenance; monetary and collector dat
 - `backend/internal/store/postgres/submissions.go`: PurgeExpiredSubmissions(ctx,window,limit).
 - `backend/tests/integration/submission_cleanup_test.go`: safety, locking, count, cancellation and actual-query EXPLAIN.
 - `backend/tests/unit/submission_cleanup_test.go`: invalid arguments fail before database access.
-- Later156: collection store interface/service maintenance and startup/add lifecycle.
+- Later156: reuse Service’s existing concrete *postgres.Store for service maintenance and startup/add lifecycle.
 - Later157: retry/concurrency lifecycle verification and deferred-item reconciliation.
 
 ## Phase0 — Research

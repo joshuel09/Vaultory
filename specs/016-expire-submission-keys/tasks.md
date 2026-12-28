@@ -13,7 +13,7 @@ Goal: remove expired metadata safely; independently test mixed rows and live ret
 - [x] T005 Run backend quality gates/isolated database suite; record aggregate evidence in `quickstart.md`, prepare storage PR155 (SC-001–004 within storage scope).
 
 ## Phase4 — Lifecycle (issue156; not current PR)
-- [ ] T006 [US2] Extend `backend/internal/collection/store.go` and add service maintenance in `backend/internal/collection/submission_cleanup.go`; use shared window, positive batch100, safe logs, existing tracked background lifecycle and startup in `backend/cmd/vaultory-api/main.go` (FR-006,008).
+- [ ] T006 [US2] Reuse the existing concrete store in `backend/internal/collection/service.go` and add service maintenance in `backend/internal/collection/submission_cleanup.go`; use shared window, positive batch100, safe logs, existing tracked background lifecycle and startup in `backend/cmd/vaultory-api/main.go` (FR-006,008).
 - [ ] T007 [US2] Test startup/add trigger and failure isolation/shutdown behavior in `backend/tests/integration/submission_cleanup_lifecycle_test.go` (FR-006; SC-004).
 
 ## Phase5 — Full concurrency and closure (issue157)
