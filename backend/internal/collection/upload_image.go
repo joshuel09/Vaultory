@@ -101,7 +101,10 @@ func (s *Service) sweepAfterUpload(ctx context.Context) {
 	if !s.sweeping.CompareAndSwap(false, true) {
 		return
 	}
-	s.background.Add(1)
+	if !s.beginBackground() {
+		s.sweeping.Store(false)
+		return
+	}
 	go logging.RunFatal(func() {
 		defer s.background.Done()
 		defer s.sweeping.Store(false)

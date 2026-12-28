@@ -74,7 +74,7 @@ func tracedSubmissionService(t *testing.T) (*collection.Service, *submissionLife
 	}
 	t.Cleanup(db.Close)
 	svc := collection.NewService(postgres.NewStore(db), nil, 6*time.Hour)
-	t.Cleanup(svc.WaitForBackground)
+	t.Cleanup(svc.StopBackground)
 	t.Cleanup(tr.unblock) // release before the drain/pool cleanup, including failed assertions
 	return svc, tr
 }
@@ -200,6 +200,39 @@ func TestSubmissionLifecycleFailureCannotFailCommittedAdd(t *testing.T) {
 	}
 	if strings.Contains(text, "private-lifecycle") {
 		t.Fatal("maintenance logged private error or collector content")
+	}
+}
+
+func TestSubmissionLifecycleFinalStopRejectsLateMaintenance(t *testing.T) {
+	lifecycleBacklog(t, 0)
+	svc, tr := tracedSubmissionService(t)
+	if _, v, err := svc.Add(context.Background(), collectorA, draft("before-stop", "Fixture")); err != nil || len(v) != 0 {
+		t.Fatal("save before final stop failed")
+	}
+	select {
+	case <-tr.started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("cleanup did not start")
+	}
+	stopped := make(chan struct{})
+	go func() { svc.StopBackground(); close(stopped) }()
+	select {
+	case <-stopped:
+		t.Fatal("final stop did not drain running work")
+	case <-time.After(25 * time.Millisecond):
+	}
+	tr.unblock()
+	select {
+	case <-stopped:
+	case <-time.After(2 * time.Second):
+		t.Fatal("final stop did not finish")
+	}
+	if _, v, err := svc.Add(context.Background(), collectorA, draft("after-stop", "Fixture")); err != nil || len(v) != 0 {
+		t.Fatal("final stop changed the late save result")
+	}
+	svc.WaitForBackground()
+	if tr.calls.Load() != 1 {
+		t.Fatal("late handler registered maintenance after final drain")
 	}
 }
 

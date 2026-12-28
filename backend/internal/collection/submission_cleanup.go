@@ -31,7 +31,10 @@ func (s *Service) purgeSubmissionsAfterAdd(ctx context.Context) {
 	if !s.purgingSubmissions.CompareAndSwap(false, true) {
 		return
 	}
-	s.background.Add(1)
+	if !s.beginBackground() {
+		s.purgingSubmissions.Store(false)
+		return
+	}
 	go logging.RunFatal(func() {
 		defer s.background.Done()
 		defer s.purgingSubmissions.Store(false)

@@ -26,6 +26,8 @@ type Service struct {
 	sweeping           atomic.Bool
 	purgingSubmissions atomic.Bool
 	background         sync.WaitGroup
+	backgroundMu       sync.Mutex
+	backgroundStopped  bool
 }
 
 func NewService(
@@ -49,3 +51,23 @@ func (s *Service) WaitForBackground() { s.background.Wait() }
 // SetClock replaces the clock. Tests use it so date rules are deterministic rather than dependent
 // on when the suite happens to run.
 func (s *Service) SetClock(now func() time.Time) { s.now = now }
+
+// beginBackground registers work atomically with the final stop decision.
+func (s *Service) beginBackground() bool {
+	s.backgroundMu.Lock()
+	defer s.backgroundMu.Unlock()
+	if s.backgroundStopped {
+		return false
+	}
+	s.background.Add(1)
+	return true
+}
+
+// StopBackground closes registration before draining, including when a handler
+// outlives HTTP shutdown's deadline. WaitForBackground remains reusable in tests.
+func (s *Service) StopBackground() {
+	s.backgroundMu.Lock()
+	s.backgroundStopped = true
+	s.backgroundMu.Unlock()
+	s.background.Wait()
+}

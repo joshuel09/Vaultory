@@ -74,6 +74,7 @@ func run() error {
 	}
 
 	service := collection.NewService(postgres.NewStore(pool), images, cfg.IdempotencyWindow)
+	defer service.StopBackground() // before the earlier deferred pool.Close, on every return path
 
 	// Files belonging to images deleted before the last shutdown.
 	//
@@ -127,8 +128,7 @@ func run() error {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		err := srv.Shutdown(shutdownCtx)
-		// Activity maintenance may still be running; let its bounded batches finish.
-		service.WaitForBackground()
+		// The deferred final stop gates late handlers and drains maintenance before pool.Close.
 		return err
 	}
 }

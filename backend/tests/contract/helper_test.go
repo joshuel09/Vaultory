@@ -91,7 +91,7 @@ func newHarness(t *testing.T) *harness {
 	srv := httptest.NewServer(httpapi.NewServer(svc, resolver).Routes())
 	t.Cleanup(func() {
 		srv.Close()
-		svc.WaitForBackground()
+		svc.StopBackground()
 	})
 	return &harness{
 		server: srv, collectorA: collectorA, collectorB: collectorB,
