@@ -13,11 +13,11 @@ Goal: remove expired metadata safely; independently test mixed rows and live ret
 - [x] T005 Run backend quality gates/isolated database suite; record aggregate evidence in `quickstart.md`, prepare storage PR155 (SC-001–004 within storage scope).
 
 ## Phase4 — Lifecycle (issue156; not current PR)
-- [ ] T006 [US2] Extend collection store/service maintenance in `backend/internal/collection/`; use shared window, positive batch100, safe logs, existing tracked background lifecycle and startup in `backend/cmd/vaultory-api/main.go` (FR-006,008).
-- [ ] T007 [US2] Test startup/add trigger and failure isolation/shutdown behavior in backend tests (FR-006; SC-004).
+- [ ] T006 [US2] Extend `backend/internal/collection/store.go` and add service maintenance in `backend/internal/collection/submission_cleanup.go`; use shared window, positive batch100, safe logs, existing tracked background lifecycle and startup in `backend/cmd/vaultory-api/main.go` (FR-006,008).
+- [ ] T007 [US2] Test startup/add trigger and failure isolation/shutdown behavior in `backend/tests/integration/submission_cleanup_lifecycle_test.go` (FR-006; SC-004).
 
 ## Phase5 — Full concurrency and closure (issue157)
-- [ ] T008 [US1] Verify cleanup versus concurrent live retries and key reuse after expired metadata removal using real database tests (FR-007; SC-002,004).
+- [ ] T008 [US1] Verify cleanup versus concurrent live retries and key reuse after expired metadata removal in `backend/tests/integration/submission_cleanup_concurrency_test.go` (FR-007; SC-002,004).
 - [ ] T009 Complete parent106 gates and update `docs/deferred.md` only after lifecycle is delivered; reconcile evidence and project memory.
 
 ## Dependencies and execution
