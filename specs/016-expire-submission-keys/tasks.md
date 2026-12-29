@@ -22,4 +22,4 @@ Goal: remove expired metadata safely; independently test mixed rows and live ret
 
 ## Dependencies and execution
 
-T001 → T002/T003 → T004/T005 → T006/T007 → T008/T009. Write failing storage tests before the implementation. Current implementation filter is T006–T007 only;156 does not complete106. No parallel database test packages: use-p1. Independent document review and unit tests can run separately; no agents required. Existing155/156/157 issues already track these slices; do not create duplicates.
+T001 → T002/T003 → T004/T005 → T006/T007 → T008/T009. Write failing storage tests before the implementation. Current implementation filter is T008–T009; close106 only after final verification. No parallel database test packages: use-p1. Independent document review and unit tests can run separately; no agents required. Existing155/156/157 issues already track these slices; do not create duplicates.
