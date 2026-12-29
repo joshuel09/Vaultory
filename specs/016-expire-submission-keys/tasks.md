@@ -17,8 +17,8 @@ Goal: remove expired metadata safely; independently test mixed rows and live ret
 - [x] T007 [US2] Test startup/add trigger and failure isolation/shutdown behavior in `backend/tests/integration/submission_cleanup_lifecycle_test.go` (FR-006; SC-004).
 
 ## Phase5 — Full concurrency and closure (issue157)
-- [ ] T008 [US1] Verify cleanup versus concurrent live retries and key reuse after expired metadata removal in `backend/tests/integration/submission_cleanup_concurrency_test.go` (FR-007; SC-002,004).
-- [ ] T009 Complete parent106 gates and update `docs/deferred.md` only after lifecycle is delivered; reconcile evidence and project memory.
+- [x] T008 [US1] Verify cleanup versus concurrent live retries and key reuse after expired metadata removal in `backend/tests/integration/submission_cleanup_concurrency_test.go` (FR-007; SC-002,004).
+- [x] T009 Complete feature verification and remove the implemented item from `docs/deferred.md`; prepare parent106 closure and project handoff.
 
 ## Dependencies and execution
 

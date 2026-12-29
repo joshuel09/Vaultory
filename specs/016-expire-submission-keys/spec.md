@@ -2,7 +2,7 @@
 
 **Feature Branch**: `155-expired-submission-batches`
 **Created**: 2026-12-28
-**Status**: Storage/lifecycle phases implemented under #155/#156; full concurrency #157 pending
+**Status**: Implemented and verified under #155/#156/#157; final PR tracks current-head CI and merge
 **Input**: Issue106: reclaim expired submission keys in bounded maintenance without weakening feature001 FR-047.
 
 ## User Scenarios & Testing
