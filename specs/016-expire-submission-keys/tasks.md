@@ -17,9 +17,9 @@ Goal: remove expired metadata safely; independently test mixed rows and live ret
 - [x] T007 [US2] Test startup/add trigger and failure isolation/shutdown behavior in `backend/tests/integration/submission_cleanup_lifecycle_test.go` (FR-006; SC-004).
 
 ## Phase5 — Full concurrency and closure (issue157)
-- [ ] T008 [US1] Verify cleanup versus concurrent live retries and key reuse after expired metadata removal in `backend/tests/integration/submission_cleanup_concurrency_test.go` (FR-007; SC-002,004).
-- [ ] T009 Complete parent106 gates and update `docs/deferred.md` only after lifecycle is delivered; reconcile evidence and project memory.
+- [x] T008 [US1] Verify cleanup versus concurrent live retries and key reuse after expired metadata removal in `backend/tests/integration/submission_cleanup_concurrency_test.go` (FR-007; SC-002,004).
+- [x] T009 Complete feature verification and remove the implemented item from `docs/deferred.md`; prepare parent106 closure and project handoff.
 
 ## Dependencies and execution
 
-T001 → T002/T003 → T004/T005 → T006/T007 → T008/T009. Write failing storage tests before the implementation. Current implementation filter is T006–T007 only;156 does not complete106. No parallel database test packages: use-p1. Independent document review and unit tests can run separately; no agents required. Existing155/156/157 issues already track these slices; do not create duplicates.
+T001 → T002/T003 → T004/T005 → T006/T007 → T008/T009. Write failing storage tests before the implementation. Current implementation filter is T008–T009; close106 only after final verification. No parallel database test packages: use-p1. Independent document review and unit tests can run separately; no agents required. Existing155/156/157 issues already track these slices; do not create duplicates.
