@@ -1,8 +1,10 @@
 openapi: 3.1.0
 info:
   title: Vaultory Collection API
-  version: 0.5.0
+  version: 0.6.0
   description: |
+    Version 0.6.0 adds required write-source evidence and generic invalid_origin refusals.
+
     REST contract between the Vaultory Next.js frontend and the Go backend.
 
     It began as the contract for feature 001-add-browse-collectibles and is now the living document
@@ -19,12 +21,13 @@ info:
     Authorization: every operation acts as the collector resolved server-side from the request's
     session. No operation accepts a collector identifier from the client (FR-028). A resource that
     exists but belongs to another collector responds exactly as one that does not exist — 404, never
-    403 (FR-027). A request whose collector cannot be resolved responds 401 with no content
-    (FR-029).
+    an ownership 403 (FR-027). After source acceptance, an unresolved collector responds 401 with no content
+    (FR-029). API writes require trusted Origin or the specified same-origin metadata fallback;
+    resource-independent source refusals return 403 before authentication or application side effects.
 
 servers:
   - url: /api
-    description: Reached through the Next.js same-origin rewrite, so the session cookie is present.
+    description: Reached through the Next.js same-origin application API transport, so the session cookie is present.
 
 tags:
   - name: collectibles
@@ -37,6 +40,9 @@ tags:
 paths:
   /collectibles:
     post:
+      parameters:
+        - $ref: '#/components/parameters/SourceOrigin'
+        - $ref: '#/components/parameters/FetchSite'
       tags: [collectibles]
       operationId: addCollectible
       summary: Add a collectible to the acting collector's vault
@@ -74,6 +80,8 @@ paths:
                 $ref: '#/components/schemas/Collectible'
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '403':
+          $ref: '#/components/responses/OriginRejected'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '415':
@@ -253,6 +261,9 @@ paths:
           $ref: '#/components/responses/InternalError'
 
     put:
+      parameters:
+        - $ref: '#/components/parameters/SourceOrigin'
+        - $ref: '#/components/parameters/FetchSite'
       tags: [collectibles]
       operationId: editCollectible
       summary: Change a collectible already in the vault
@@ -289,6 +300,8 @@ paths:
                 $ref: '#/components/schemas/Collectible'
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '403':
+          $ref: '#/components/responses/OriginRejected'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -301,6 +314,9 @@ paths:
           $ref: '#/components/responses/InternalError'
 
     delete:
+      parameters:
+        - $ref: '#/components/parameters/SourceOrigin'
+        - $ref: '#/components/parameters/FetchSite'
       tags: [collectibles]
       operationId: deleteCollectible
       summary: Move a collectible to the Trash
@@ -328,6 +344,8 @@ paths:
             The collectible is not in the acting collector's vault. Returned both when this request
             moved it to the Trash and when it was already absent; the two are deliberately
             indistinguishable.
+        '403':
+          $ref: '#/components/responses/OriginRejected'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '500':
@@ -385,6 +403,9 @@ paths:
           type: string
           format: uuid
     delete:
+      parameters:
+        - $ref: '#/components/parameters/SourceOrigin'
+        - $ref: '#/components/parameters/FetchSite'
       tags: [trash]
       operationId: deleteFromTrashPermanently
       summary: Destroy a collectible in the Trash, now
@@ -398,6 +419,8 @@ paths:
       responses:
         '204':
           description: The collectible is not in the acting collector's Trash.
+        '403':
+          $ref: '#/components/responses/OriginRejected'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '500':
@@ -413,6 +436,9 @@ paths:
           type: string
           format: uuid
     post:
+      parameters:
+        - $ref: '#/components/parameters/SourceOrigin'
+        - $ref: '#/components/parameters/FetchSite'
       tags: [trash]
       operationId: restoreFromTrash
       summary: Return a collectible from the Trash to the vault
@@ -432,6 +458,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Collectible'
+        '403':
+          $ref: '#/components/responses/OriginRejected'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -441,6 +469,9 @@ paths:
 
   /images:
     post:
+      parameters:
+        - $ref: '#/components/parameters/SourceOrigin'
+        - $ref: '#/components/parameters/FetchSite'
       tags: [images]
       operationId: uploadCollectibleImage
       summary: Upload a primary image
@@ -491,6 +522,8 @@ paths:
                         - field: file
                           code: unsupported_image_format
                           message: Accepted formats are JPEG, PNG, and WebP.
+        '403':
+          $ref: '#/components/responses/OriginRejected'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '413':
@@ -556,7 +589,50 @@ paths:
           $ref: '#/components/responses/InternalError'
 
 components:
+  parameters:
+    SourceOrigin:
+      name: Origin
+      in: header
+      required: false
+      description: |
+        A present value must be one configured public-app origin. Invalid/opaque/multiple values
+        are refused, never rescued by metadata. When absent, only valid same-origin metadata suffices.
+      schema:
+        type: string
+      example: https://app.example
+    FetchSite:
+      name: Sec-Fetch-Site
+      in: header
+      required: false
+      description: |
+        Browser source metadata. Known cross-site/same-site/none refuses writes even with trusted
+        Origin. A single same-origin value permits absent-Origin fallback. Unknown/unusable values
+        are ignored and never grant trust without Origin. Browsers set this field themselves.
+      schema:
+        type: string
+      example: same-origin
   responses:
+    OriginRejected:
+      description: |
+        Resource-independent source refusal before session/resource lookup or application mutation.
+        Same response regardless of cookies or resource existence; not an ownership denial.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+          example: no-store
+        Vary:
+          schema:
+            type: string
+          example: Origin, Sec-Fetch-Site
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: invalid_origin
+              message: This request could not be verified. Refresh the page and try again.
     ValidationFailed:
       description: |
         The request was rejected. Every validation problem found is reported together, not one at a
@@ -1197,7 +1273,7 @@ components:
             code:
               type: string
               description: Stable, machine-readable classification of the failure.
-              examples: [validation_failed, unauthenticated, not_found, image_too_large, unsupported_image_format, internal_error]
+              examples: [invalid_origin, validation_failed, unauthenticated, not_found, image_too_large, unsupported_image_format, internal_error]
             message:
               type: string
               description: A message suitable for display to a collector.

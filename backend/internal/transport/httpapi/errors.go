@@ -10,6 +10,7 @@ import (
 
 // Error codes carried to the client. Stable and machine-readable; see contracts/openapi.yaml.
 const (
+	CodeInvalidOrigin     = "invalid_origin"
 	CodeValidationFailed  = "validation_failed"
 	CodeUnauthenticated   = "unauthenticated"
 	CodeNotFound          = "not_found"
@@ -83,7 +84,7 @@ func WriteUnauthenticated(w http.ResponseWriter) {
 // WriteNotFound is returned both when a resource does not exist and when it belongs to another
 // collector. The two are deliberately indistinguishable, so existence is never revealed (FR-027).
 //
-// This is why there is no 403 anywhere in this transport.
+// Ownership never returns 403; source-validation refusal is independent of resource existence.
 func WriteNotFound(w http.ResponseWriter) {
 	WriteError(w, http.StatusNotFound, CodeNotFound, "Not found.")
 }

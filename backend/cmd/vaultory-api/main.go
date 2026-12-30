@@ -100,7 +100,10 @@ func run() error {
 	// One bounded pass for retry records that expired while the service was down.
 	service.PurgeExpiredSubmissions(ctx)
 
-	server := httpapi.NewServer(service, resolver)
+	server, err := httpapi.NewServer(service, resolver, cfg.TrustedOrigins)
+	if err != nil {
+		return err
+	}
 
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,

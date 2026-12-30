@@ -92,9 +92,11 @@ migrate -path backend/migrations -database "$VAULTORY_DATABASE_URL" up
 # Shell 1
 cd backend
 export VAULTORY_SESSION_SECRET=dev-only-not-a-real-secret-change-me
+export VAULTORY_TRUSTED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 go run ./cmd/vaultory-api
 
-# Shell 2
+# Shell 2 — shells do not share exports; match Shell 1
+export BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 cd frontend && npm install && npm run dev
 ```
 
@@ -105,6 +107,7 @@ Full instructions, including every walkthrough that demonstrates the feature, ar
 
 | Variable | Used by | Notes |
 |---|---|---|
+| `VAULTORY_TRUSTED_ORIGINS` | backend | Required comma-separated HTTP/S origins, matching `BETTER_AUTH_TRUSTED_ORIGINS`. Compose shares one value between both services. No wildcard; invalid or missing values refuse startup. |
 | `VAULTORY_SESSION_SECRET` | backend, frontend | The same value feeds both. **At least 32 characters** — the service refuses to start below that, because this is the only input to the signature it verifies. Required explicitly in production |
 | `VAULTORY_AUTH_DB_PASSWORD` | frontend, provisioning | Password for the restricted `vaultory_auth` role. Required explicitly in production |
 | `VAULTORY_BACKEND_ORIGIN` | frontend | Runtime origin for the API proxy and server-rendered Go calls. Defaults to `http://127.0.0.1:8080` on the host; Compose sets `http://backend:8080`. No build argument needed |
@@ -243,3 +246,5 @@ whole repository, which is how this happened.
 
 Work starts as an issue, happens on its own branch, follows the Spec Kit specification cycle, and
 lands through a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) has the details.
+
+State-changing Go API requests require a trusted `Origin`, or `Sec-Fetch-Site: same-origin` when Origin is absent. Recognized conflicting Fetch Metadata refuses the request. Source refusal returns a generic `403 invalid_origin` before session lookup or body decoding; ownership still returns 404. Intentional CLI/test write clients must send their configured Origin explicitly. GET, HEAD and OPTIONS remain exempt. See [the origin policy](specs/017-api-origin-protection/policy.md).

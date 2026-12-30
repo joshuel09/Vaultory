@@ -664,6 +664,7 @@ export interface components {
             error: {
                 /**
                  * @description Stable, machine-readable classification of the failure.
+                 * @example invalid_origin
                  * @example validation_failed
                  * @example unauthenticated
                  * @example not_found
@@ -696,6 +697,30 @@ export interface components {
         };
     };
     responses: {
+        /**
+         * @description Resource-independent source refusal before session/resource lookup or application mutation.
+         *     Same response regardless of cookies or resource existence; not an ownership denial.
+         */
+        OriginRejected: {
+            headers: {
+                /** @example no-store */
+                "Cache-Control"?: string;
+                /** @example Origin, Sec-Fetch-Site */
+                Vary?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "invalid_origin",
+                 *         "message": "This request could not be verified. Refresh the page and try again."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
         /**
          * @description The request was rejected. Every validation problem found is reported together, not one at a
          *     time (FR-020).
@@ -761,7 +786,21 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /**
+         * @description A present value must be one configured public-app origin. Invalid/opaque/multiple values
+         *     are refused, never rescued by metadata. When absent, only valid same-origin metadata suffices.
+         * @example https://app.example
+         */
+        SourceOrigin: string;
+        /**
+         * @description Browser source metadata. Known cross-site/same-site/none refuses writes even with trusted
+         *     Origin. A single same-origin value permits absent-Origin fallback. Unknown/unusable values
+         *     are ignored and never grant trust without Origin. Browsers set this field themselves.
+         * @example same-origin
+         */
+        FetchSite: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -829,7 +868,21 @@ export interface operations {
     addCollectible: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description A present value must be one configured public-app origin. Invalid/opaque/multiple values
+                 *     are refused, never rescued by metadata. When absent, only valid same-origin metadata suffices.
+                 * @example https://app.example
+                 */
+                Origin?: components["parameters"]["SourceOrigin"];
+                /**
+                 * @description Browser source metadata. Known cross-site/same-site/none refuses writes even with trusted
+                 *     Origin. A single same-origin value permits absent-Origin fallback. Unknown/unusable values
+                 *     are ignored and never grant trust without Origin. Browsers set this field themselves.
+                 * @example same-origin
+                 */
+                "Sec-Fetch-Site"?: components["parameters"]["FetchSite"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -857,6 +910,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["OriginRejected"];
             415: components["responses"]["UnsupportedMediaType"];
             500: components["responses"]["InternalError"];
         };
@@ -918,7 +972,21 @@ export interface operations {
     editCollectible: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description A present value must be one configured public-app origin. Invalid/opaque/multiple values
+                 *     are refused, never rescued by metadata. When absent, only valid same-origin metadata suffices.
+                 * @example https://app.example
+                 */
+                Origin?: components["parameters"]["SourceOrigin"];
+                /**
+                 * @description Browser source metadata. Known cross-site/same-site/none refuses writes even with trusted
+                 *     Origin. A single same-origin value permits absent-Origin fallback. Unknown/unusable values
+                 *     are ignored and never grant trust without Origin. Browsers set this field themselves.
+                 * @example same-origin
+                 */
+                "Sec-Fetch-Site"?: components["parameters"]["FetchSite"];
+            };
             path: {
                 /**
                  * @description A collectible in the acting collector's vault. One that belongs to another collector is
@@ -948,6 +1016,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["OriginRejected"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             415: components["responses"]["UnsupportedMediaType"];
@@ -957,7 +1026,21 @@ export interface operations {
     deleteCollectible: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description A present value must be one configured public-app origin. Invalid/opaque/multiple values
+                 *     are refused, never rescued by metadata. When absent, only valid same-origin metadata suffices.
+                 * @example https://app.example
+                 */
+                Origin?: components["parameters"]["SourceOrigin"];
+                /**
+                 * @description Browser source metadata. Known cross-site/same-site/none refuses writes even with trusted
+                 *     Origin. A single same-origin value permits absent-Origin fallback. Unknown/unusable values
+                 *     are ignored and never grant trust without Origin. Browsers set this field themselves.
+                 * @example same-origin
+                 */
+                "Sec-Fetch-Site"?: components["parameters"]["FetchSite"];
+            };
             path: {
                 /**
                  * @description A collectible in the acting collector's vault. One that belongs to another collector is
@@ -981,6 +1064,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["OriginRejected"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -1015,7 +1099,21 @@ export interface operations {
     deleteFromTrashPermanently: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description A present value must be one configured public-app origin. Invalid/opaque/multiple values
+                 *     are refused, never rescued by metadata. When absent, only valid same-origin metadata suffices.
+                 * @example https://app.example
+                 */
+                Origin?: components["parameters"]["SourceOrigin"];
+                /**
+                 * @description Browser source metadata. Known cross-site/same-site/none refuses writes even with trusted
+                 *     Origin. A single same-origin value permits absent-Origin fallback. Unknown/unusable values
+                 *     are ignored and never grant trust without Origin. Browsers set this field themselves.
+                 * @example same-origin
+                 */
+                "Sec-Fetch-Site"?: components["parameters"]["FetchSite"];
+            };
             path: {
                 /**
                  * @description A collectible in the acting collector's Trash. One in another collector's Trash is
@@ -1035,13 +1133,28 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["OriginRejected"];
             500: components["responses"]["InternalError"];
         };
     };
     restoreFromTrash: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description A present value must be one configured public-app origin. Invalid/opaque/multiple values
+                 *     are refused, never rescued by metadata. When absent, only valid same-origin metadata suffices.
+                 * @example https://app.example
+                 */
+                Origin?: components["parameters"]["SourceOrigin"];
+                /**
+                 * @description Browser source metadata. Known cross-site/same-site/none refuses writes even with trusted
+                 *     Origin. A single same-origin value permits absent-Origin fallback. Unknown/unusable values
+                 *     are ignored and never grant trust without Origin. Browsers set this field themselves.
+                 * @example same-origin
+                 */
+                "Sec-Fetch-Site"?: components["parameters"]["FetchSite"];
+            };
             path: {
                 /** @description A collectible in the acting collector's Trash. */
                 collectibleId: string;
@@ -1060,6 +1173,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["OriginRejected"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
@@ -1067,7 +1181,21 @@ export interface operations {
     uploadCollectibleImage: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description A present value must be one configured public-app origin. Invalid/opaque/multiple values
+                 *     are refused, never rescued by metadata. When absent, only valid same-origin metadata suffices.
+                 * @example https://app.example
+                 */
+                Origin?: components["parameters"]["SourceOrigin"];
+                /**
+                 * @description Browser source metadata. Known cross-site/same-site/none refuses writes even with trusted
+                 *     Origin. A single same-origin value permits absent-Origin fallback. Unknown/unusable values
+                 *     are ignored and never grant trust without Origin. Browsers set this field themselves.
+                 * @example same-origin
+                 */
+                "Sec-Fetch-Site"?: components["parameters"]["FetchSite"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1105,6 +1233,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["OriginRejected"];
             /** @description The file exceeded the 10 MB limit. The error states the limit (FR-010). */
             413: {
                 headers: {

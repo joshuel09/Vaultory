@@ -26,6 +26,7 @@ import (
 	"github.com/joshuel09/vaultory/backend/internal/collection"
 	"github.com/joshuel09/vaultory/backend/internal/identity"
 	"github.com/joshuel09/vaultory/backend/internal/imagestore"
+	"github.com/joshuel09/vaultory/backend/internal/origin"
 	"github.com/joshuel09/vaultory/backend/internal/store/postgres"
 	"github.com/joshuel09/vaultory/backend/internal/transport/httpapi"
 )
@@ -88,7 +89,15 @@ func newHarness(t *testing.T) *harness {
 	svc.SetClock(func() time.Time { return time.Date(2026, 9, 12, 12, 0, 0, 0, time.UTC) })
 
 	resolver := identity.NewSessionResolver(pool, devSecret)
-	srv := httptest.NewServer(httpapi.NewServer(svc, resolver).Routes())
+	trusted, err := origin.ParseList("http://vaultory.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server, err := httpapi.NewServer(svc, resolver, trusted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(server.Routes())
 	t.Cleanup(func() {
 		srv.Close()
 		svc.StopBackground()
@@ -151,6 +160,10 @@ func (h *harness) do(t *testing.T, req *http.Request, cookie *http.Cookie) *http
 	t.Helper()
 	if cookie != nil {
 		req.AddCookie(cookie)
+	}
+	// Intentional legacy contract writes carry an explicit source. Refusal tests use raw clients.
+	if req.Method != "GET" && req.Method != "HEAD" && req.Method != "OPTIONS" && len(req.Header.Values("Origin")) == 0 && len(req.Header.Values("Sec-Fetch-Site")) == 0 {
+		req.Header.Set("Origin", "http://vaultory.test")
 	}
 	resp, err := h.server.Client().Do(req)
 	if err != nil {

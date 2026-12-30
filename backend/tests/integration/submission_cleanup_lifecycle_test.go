@@ -250,7 +250,7 @@ func TestSubmissionLifecycleStartupRunsOneConfiguredBatch(t *testing.T) {
 			cmd.Env = append(cmd.Env, value)
 		}
 	}
-	cmd.Env = append(cmd.Env, "VAULTORY_DATABASE_URL="+os.Getenv("VAULTORY_TEST_DATABASE_URL"), "VAULTORY_SESSION_SECRET=fixture-only-not-a-real-secret-for-startup", "VAULTORY_IDEMPOTENCY_WINDOW=6h", "VAULTORY_LISTEN_ADDR=127.0.0.1:0", "VAULTORY_IMAGE_STORE=filesystem", "VAULTORY_IMAGE_STORE_PATH="+t.TempDir())
+	cmd.Env = append(cmd.Env, "VAULTORY_DATABASE_URL="+os.Getenv("VAULTORY_TEST_DATABASE_URL"), "VAULTORY_SESSION_SECRET=fixture-only-not-a-real-secret-for-startup", "VAULTORY_IDEMPOTENCY_WINDOW=6h", "VAULTORY_TRUSTED_ORIGINS=http://vaultory.test", "VAULTORY_LISTEN_ADDR=127.0.0.1:0", "VAULTORY_IMAGE_STORE=filesystem", "VAULTORY_IMAGE_STORE_PATH="+t.TempDir())
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
