@@ -1,5 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+// APIRequestContext is an intentional nonbrowser client; it must declare its source.
+export const appOrigin = new URL(process.env.VAULTORY_BASE_URL ?? 'http://localhost:3000').origin
+
 /**
  * These journeys need the whole stack running: PostgreSQL with migrations applied, the Go service,
  * and the Next.js frontend. See specs/001-add-browse-collectibles/quickstart.md.
@@ -21,9 +24,8 @@ export async function signIn(page: Page, collector: 'primary' | 'second' = 'prim
    * CSRF defence doing its job rather than a bug. A real browser always sends one; this helper
    * runs before any navigation, so it has to say so itself.
    */
-  const origin = process.env.VAULTORY_BASE_URL ?? 'http://localhost:3000'
   const response = await page.request.post('/api/auth/sign-up/email', {
-    headers: { Origin: origin },
+    headers: { Origin: appOrigin },
     data: { email, password: 'a-long-enough-password', name: email.split('@')[0] },
   })
   if (!response.ok()) {
@@ -188,7 +190,7 @@ export async function addDetailedCollectible(
  * mobile project under three parallel workers runs past the timeout — a failure about the add form
  * in a test about the breakdown. The form path is covered by its own spec and by the journeys above.
  *
- * It goes through the same /api rewrite a browser uses, carrying the session cookie this context
+ * It goes through the same /api application proxy a browser uses, carrying the session cookie this context
  * already holds, so it is the real endpoint with the real authorization.
  */
 export async function seedCollectible(
@@ -202,6 +204,7 @@ export async function seedCollectible(
   },
 ) {
   const response = await page.request.post('/api/collectibles', {
+    headers: { Origin: appOrigin },
     data: {
       submissionKey: `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
       name: fields.name,

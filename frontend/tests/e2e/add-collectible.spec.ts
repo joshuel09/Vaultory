@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addCollectible, fillWhenReady, gotoReady, largestPermittedJpeg, notAnImage, oversizedFile, signIn } from './support'
+import { appOrigin, addCollectible, fillWhenReady, gotoReady, largestPermittedJpeg, notAnImage, oversizedFile, signIn } from './support'
 
 test.describe('adding a collectible', () => {
   test.beforeEach(async ({ page }) => signIn(page))
@@ -118,6 +118,7 @@ test.describe('uploading through the frontend origin', () => {
   test('refuses an oversized image with the documented 413, and does not hang', async ({ page }) => {
     const started = Date.now()
     const response = await page.request.post('/api/images', {
+      headers: { Origin: appOrigin },
       multipart: { file: oversizedFile },
       timeout: 25_000,
     })
@@ -136,6 +137,7 @@ test.describe('uploading through the frontend origin', () => {
     // The half of #47 that was silently broken: 10 MiB is FR-010's limit *and* was the proxy's
     // cap, so the largest legitimate upload failed exactly like an oversized one.
     const response = await page.request.post('/api/images', {
+      headers: { Origin: appOrigin },
       multipart: { file: largestPermittedJpeg() },
       timeout: 25_000,
     })
