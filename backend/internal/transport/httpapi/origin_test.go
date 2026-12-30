@@ -146,3 +146,24 @@ func TestEveryWriteProtectsBeforeSessionResolution(t *testing.T) {
 		}
 	}
 }
+
+func TestForwardingHeadersNeverGrantSourceTrust(t *testing.T) {
+	trusted, _ := origin.ParseList("https://app.example")
+	r := httptest.NewRequest("POST", "https://app.example/api/collectibles", nil)
+	r.Header.Set("Forwarded", "host=app.example;proto=https")
+	r.Header.Set("X-Forwarded-Host", "app.example")
+	r.Header.Set("X-Forwarded-Proto", "https")
+	r.Header.Set("Referer", "https://app.example/")
+	w := httptest.NewRecorder()
+	originProtection(trusted, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Fatal("asserted host granted trust") })).ServeHTTP(w, r)
+	if w.Code != 403 {
+		t.Fatal("source absence was rescued")
+	}
+	r.Header["origin"] = []string{"https://app.example"}
+	r.Header["Origin"] = []string{"https://app.example"}
+	w = httptest.NewRecorder()
+	originProtection(trusted, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Fatal("duplicate header keys granted trust") })).ServeHTTP(w, r)
+	if w.Code != 403 {
+		t.Fatal("case-insensitive repeated Origin was accepted")
+	}
+}

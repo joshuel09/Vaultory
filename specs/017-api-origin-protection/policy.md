@@ -1,8 +1,8 @@
 # API origin policy — issue143
 
-Status: design selected for102; not runtime enforcement. Implementation144 must plan/tasks/analyze before code; runtime/browser verification is145. Source baseline3895f3c.
+Status: policy selected in143 (source baseline3895f3c), implemented in144 / PR212 after plan/tasks/analyze. The baseline observations below describe the pre-implementation state. Full runtime/browser matrix verification remains145; see quickstart.md for bounded implementation evidence.
 
-## Confirmed current behavior
+## Confirmed baseline behavior before144
 
 Go routes in server.go have no origin guard. Better Auth configures its own trustedOrigins. Non-auth browser API traffic now uses `app/api/[...path]/route.ts`/`lib/api-proxy.ts`, not the old rewrite named in102. That transport normally copies Origin and Sec-Fetch-Site, strips Host/hop-by-hop fields and writes X-Forwarded-Host; auth is excluded. Server-rendered Go reads carry cookies but normally no origin signal.
 
@@ -22,7 +22,7 @@ Origin precedence therefore means invalid Origin cannot be rescued. Known contra
 
 An accepted origin has an HTTP/HTTPS scheme, ASCII hostname or valid IP literal, and effective port. Normalize scheme/host case, IP address identity and omitted/default ports. Do not resolve DNS or apply suffix/substring matching. Reject missing host, userinfo, path (including trailing slash), query, fragment, wildcard, opaque/null, invalid/empty/out-of-range port and IP zone identifiers. Outer HTTP space/tab may be removed from a request field; embedded whitespace or non-ASCII origin serialization is invalid. A trailing-dot hostname is a separate explicitly configured name, never silently stripped. No implicit trust for localhost, sibling subdomains or the Go internal address.
 
-The selected Go configuration name is `VAULTORY_TRUSTED_ORIGINS`: a comma-separated list of origins, with outer entry space/tab removed, no empty entries, canonical duplicates collapsed and no wildcard. Go startup must reject absent/empty/invalid lists with a static diagnostic that omits values. This variable does not exist in current code;144 introduces it.
+The selected Go configuration name is `VAULTORY_TRUSTED_ORIGINS`: a comma-separated list of origins, with outer entry space/tab removed, no empty entries, canonical duplicates collapsed and no wildcard. Go startup must reject absent/empty/invalid lists with a static diagnostic that omits values. This variable was absent at the policy baseline;144 introduces it.
 
 Use the same effective canonical set as Better Auth’s `BETTER_AUTH_TRUSTED_ORIGINS`. Development Compose must derive both from the existing localhost/loopback/frontend aliases and frontend-port setting. Production-shaped Compose must feed both from the existing `BETTER_AUTH_TRUSTED_ORIGINS` override or `VAULTORY_PUBLIC_URL` default expression. Direct deployments must provide the same set to both services. Existing wildcard/path-bearing auth settings must be corrected, not silently accepted/narrowed by Go. Configuration agreement is tested, not assumed from naming.
 

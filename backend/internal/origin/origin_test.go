@@ -39,3 +39,20 @@ func TestInvalidOriginConfigurationFailsClosed(t *testing.T) {
 		t.Fatal("zero set grants trust")
 	}
 }
+
+func TestExplicitTrailingDotAndPortIdentities(t *testing.T) {
+	set, err := ParseList("https://app.example.,http://127.0.0.1:80,https://app.example:0444")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, value := range []string{"https://APP.EXAMPLE.:443", "http://127.0.0.1", "https://app.example:444"} {
+		if !set.Allows(value) {
+			t.Errorf("explicit identity refused: %q", value)
+		}
+	}
+	for _, value := range []string{"https://app.example", "https://127.0.0.1", "http://127.0.0.1:81"} {
+		if set.Allows(value) {
+			t.Errorf("distinct identity accepted: %q", value)
+		}
+	}
+}

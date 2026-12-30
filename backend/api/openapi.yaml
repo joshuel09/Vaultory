@@ -19,9 +19,9 @@ info:
     Authorization: every operation acts as the collector resolved server-side from the request's
     session. No operation accepts a collector identifier from the client (FR-028). A resource that
     exists but belongs to another collector responds exactly as one that does not exist — 404, never
-    an ownership403 (FR-027). After source acceptance, an unresolved collector responds401 with no content
+    an ownership 403 (FR-027). After source acceptance, an unresolved collector responds 401 with no content
     (FR-029). API writes require trusted Origin or the specified same-origin metadata fallback;
-    resource-independent source refusals return403 before authentication or application side effects.
+    resource-independent source refusals return 403 before authentication or application side effects.
 
 servers:
   - url: /api
