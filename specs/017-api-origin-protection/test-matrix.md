@@ -58,7 +58,7 @@ Compare actual record fields/versions, queue and file state, not counts alone. D
 | C02 | valid canonical list / equivalent duplicates | valid normalized set / duplicates collapsed |
 | C03 | wildcard, null, userinfo, non-HTTP(S), path/trailing slash, query/fragment, invalid host/port, each | safe startup failure without values |
 | C04 | development frontend-port override | Go and Better Auth effective sets agree |
-| C05 | production-shaped public URL default and explicit multiple-origin override | effective sets agree; no internal host inference |
+| C05 | production-shaped public URL default, explicit multiple-origin override and alias-only override | effective sets agree; no internal host inference |
 | C06 | forged Host/Forwarded/X-Forwarded-* with untrusted Origin | DENY; never an alternate trust source |
 | I01 | PASS but no/expired session | existing401, no collector content |
 | I02 | PASS, valid session, absent/other-collector resource | identical404; no ownership403 |

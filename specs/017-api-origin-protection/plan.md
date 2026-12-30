@@ -12,7 +12,7 @@ The shared guard covers /api and /api/* except GET/HEAD/OPTIONS, before mux/sess
 
 ## Configuration/contract
 
-Use one Compose YAML anchor per file for the effective public-origin set, shared by Go and Better Auth. Development retains current aliases/port interpolation; production retains the auth override/public URL default. Update direct-run examples and intentional contract-test fixtures; never fabricate headers in application proxy code. NewServer returns a configuration error instead of starting without trust.
+Use one Compose YAML anchor per file for the effective public-origin set, shared by Go and Better Auth. Development retains current aliases/port interpolation; production includes the primary public URL plus the auth alias override (review144 corrected replacement semantics to match Better Auth’s implicit base-URL trust). Update direct-run examples and intentional contract-test fixtures; never fabricate headers in application proxy code. NewServer returns a configuration error instead of starting without trust.
 
 Update all six OpenAPI write responses/optional source-header parameters before middleware code, then regenerate frontend types. Narrow no403 wording to ownership failures. Preserve401/private404/version409 and original request/response transport.
 

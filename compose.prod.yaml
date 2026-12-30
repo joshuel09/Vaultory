@@ -1,4 +1,4 @@
-x-vaultory-trusted-origins: &trusted-origins ${BETTER_AUTH_TRUSTED_ORIGINS:-${VAULTORY_PUBLIC_URL}}
+x-vaultory-trusted-origins: &trusted-origins ${VAULTORY_PUBLIC_URL},${BETTER_AUTH_TRUSTED_ORIGINS:-${VAULTORY_PUBLIC_URL}}
 
 # Vaultory — the production images, for verifying them locally.
 #
@@ -122,8 +122,8 @@ services:
       VAULTORY_BACKEND_ORIGIN: http://backend:8080
       BETTER_AUTH_SECRET: ${VAULTORY_SESSION_SECRET:?set VAULTORY_SESSION_SECRET before starting the prod stack}
       BETTER_AUTH_URL: ${VAULTORY_PUBLIC_URL:?set VAULTORY_PUBLIC_URL, the origin collectors reach Vaultory on}
-      # Defaults to the public URL. Set explicitly only when Vaultory is reached on more than one
-      # origin; a mismatch here rejects every sign-in with 403 INVALID_ORIGIN.
+      # Always includes the public URL, which Better Auth implicitly trusts. The override adds
+      # aliases; repeated public origins are harmless and Go collapses canonical duplicates.
       BETTER_AUTH_TRUSTED_ORIGINS: *trusted-origins
       # The restricted role, never the backend's.
       BETTER_AUTH_DATABASE_URL: postgres://vaultory_auth:${VAULTORY_AUTH_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-vaultory}?sslmode=disable

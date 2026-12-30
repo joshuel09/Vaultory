@@ -93,10 +93,10 @@ migrate -path backend/migrations -database "$VAULTORY_DATABASE_URL" up
 cd backend
 export VAULTORY_SESSION_SECRET=dev-only-not-a-real-secret-change-me
 export VAULTORY_TRUSTED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
-export BETTER_AUTH_TRUSTED_ORIGINS="$VAULTORY_TRUSTED_ORIGINS"
 go run ./cmd/vaultory-api
 
-# Shell 2
+# Shell 2 — shells do not share exports; match Shell 1
+export BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 cd frontend && npm install && npm run dev
 ```
 
