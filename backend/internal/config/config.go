@@ -9,12 +9,15 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/joshuel09/vaultory/backend/internal/origin"
 )
 
 // MinSessionSecretLength is the shortest session secret the service will start with (FR-019a).
 const MinSessionSecretLength = 32
 
 type Config struct {
+	TrustedOrigins    origin.Set
 	DatabaseURL       string
 	ListenAddr        string
 	ImageStore        string
@@ -34,6 +37,13 @@ func Load() (Config, error) {
 		ImageStore:     envOr("VAULTORY_IMAGE_STORE", "filesystem"),
 		ImageStorePath: envOr("VAULTORY_IMAGE_STORE_PATH", "./.imagestore"),
 		SessionSecret:  os.Getenv("VAULTORY_SESSION_SECRET"),
+	}
+
+	trusted, originErr := origin.ParseList(os.Getenv("VAULTORY_TRUSTED_ORIGINS"))
+	if originErr != nil {
+		problems = append(problems, "VAULTORY_TRUSTED_ORIGINS must contain valid public origins")
+	} else {
+		cfg.TrustedOrigins = trusted
 	}
 
 	if cfg.DatabaseURL == "" {

@@ -1,22 +1,28 @@
 package httpapi
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/joshuel09/vaultory/backend/internal/collection"
 	"github.com/joshuel09/vaultory/backend/internal/identity"
+	"github.com/joshuel09/vaultory/backend/internal/origin"
 )
 
 // Server wires the transport to the application services.
 type Server struct {
 	service  *collection.Service
 	resolver identity.Resolver
+	trusted  origin.Set
 }
 
-func NewServer(service *collection.Service, resolver identity.Resolver) *Server {
-	return &Server{service: service, resolver: resolver}
+func NewServer(service *collection.Service, resolver identity.Resolver, trusted origin.Set) (*Server, error) {
+	if !trusted.Configured() {
+		return nil, errors.New("trusted origins are required")
+	}
+	return &Server{service: service, resolver: resolver, trusted: trusted}, nil
 }
 
 // Routes returns the handler for the whole API.
@@ -42,7 +48,7 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/images", s.requireCollector(s.handleUploadImage))
 	mux.Handle("GET /api/images/{imageId}/rendition", s.requireCollector(s.handleGetRendition))
 
-	return requestLogger(securityHeaders(mux))
+	return requestLogger(securityHeaders(originProtection(s.trusted, mux)))
 }
 
 // collectorHandler is a handler that has already had its collector resolved.

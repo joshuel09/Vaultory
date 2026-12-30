@@ -1,3 +1,5 @@
+x-vaultory-trusted-origins: &trusted-origins http://localhost:${VAULTORY_FRONTEND_PORT:-3000},http://127.0.0.1:${VAULTORY_FRONTEND_PORT:-3000},http://frontend:3000
+
 # Vaultory — the whole stack, organised by profile.
 #
 #   make up        dev profile:  database, migrations, backend, frontend
@@ -127,6 +129,7 @@ services:
       VAULTORY_IMAGE_STORE: filesystem
       VAULTORY_IMAGE_STORE_PATH: /var/lib/vaultory/images
       VAULTORY_SESSION_SECRET: ${VAULTORY_SESSION_SECRET:-dev-only-not-a-real-secret-change-me}
+      VAULTORY_TRUSTED_ORIGINS: *trusted-origins
       VAULTORY_IDEMPOTENCY_WINDOW: ${VAULTORY_IDEMPOTENCY_WINDOW:-24h}
     ports:
       - "${VAULTORY_BACKEND_PORT:-8080}:8080"
@@ -176,7 +179,7 @@ services:
       BETTER_AUTH_URL: http://localhost:${VAULTORY_FRONTEND_PORT:-3000}
       # Origins the app is legitimately reached on. localhost for a browser on the host, and the
       # service name for the browser suite, which reaches it inside the Compose network.
-      BETTER_AUTH_TRUSTED_ORIGINS: http://localhost:${VAULTORY_FRONTEND_PORT:-3000},http://127.0.0.1:${VAULTORY_FRONTEND_PORT:-3000},http://frontend:3000
+      BETTER_AUTH_TRUSTED_ORIGINS: *trusted-origins
       # The browser suite creates an account per test from one container address. The production
       # default is 20 per fifteen minutes; development needs headroom for a full run.
       BETTER_AUTH_SIGNUP_MAX: ${BETTER_AUTH_SIGNUP_MAX:-1000}

@@ -30,6 +30,7 @@ func TestStartupRefusesAWeakSessionSecret(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Setenv("VAULTORY_TRUSTED_ORIGINS", "http://vaultory.test")
 			t.Setenv("VAULTORY_DATABASE_URL", "postgres://localhost/x")
 			t.Setenv("VAULTORY_IMAGE_STORE", "filesystem")
 			t.Setenv("VAULTORY_IMAGE_STORE_PATH", t.TempDir())
