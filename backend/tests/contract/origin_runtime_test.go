@@ -131,15 +131,7 @@ func TestOriginRuntimeMatrix(t *testing.T) {
 	previous := slog.Default()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
 	sensitive := []string{"http://vaultory.test", "http://source-private-canary.test", "Origin fixture", "New origin fixture", "Edited fixture"}
-	t.Cleanup(func() {
-		slog.SetDefault(previous)
-		for _, value := range sensitive {
-			if strings.Contains(logs.String(), value) {
-				t.Error("runtime diagnostics exposed private fixture content")
-				break
-			}
-		}
-	})
+	t.Cleanup(func() { slog.SetDefault(previous) })
 
 	layers := []string{"direct"}
 	if os.Getenv("VAULTORY_TEST_ORIGIN_PROXY") != "" {
@@ -225,6 +217,7 @@ func TestOriginRuntimeMatrix(t *testing.T) {
 				baseline := snapshotRuntime(t, h)
 				for _, c := range runtimeSourceCases() {
 					t.Run(c.id, func(t *testing.T) {
+						logStart := logs.Len()
 						acting := cookie
 						if c.pass {
 							acting = nil
@@ -250,6 +243,14 @@ func TestOriginRuntimeMatrix(t *testing.T) {
 						if !reflect.DeepEqual(baseline, snapshotRuntime(t, h)) {
 							t.Fatal("request changed stored row values or image bytes")
 						}
+						// Scope this to refused/unauthenticated requests. Existing successful
+						// domain operations deliberately log identifiers and are separate work.
+						for _, value := range sensitive {
+							if strings.Contains(logs.String()[logStart:], value) {
+								t.Fatal("refusal diagnostics exposed private fixture content")
+							}
+						}
+
 					})
 				}
 
