@@ -1,0 +1,16 @@
+# Isolated origin verification only; never connects to the development database.
+services:
+  origin-proxy:
+    profiles: [test]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      VAULTORY_BACKEND_ORIGIN: http://backend-test:18080
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+  backend-test:
+    environment:
+      VAULTORY_TEST_ORIGIN_PROXY: http://origin-proxy:3000
+      VAULTORY_TEST_ORIGIN_BIND: 0.0.0.0:18080
+    command: ["go", "test", "-tags=integration", "-p", "1", "./tests/contract", "-run", "TestOriginRuntime", "-count=1"]
