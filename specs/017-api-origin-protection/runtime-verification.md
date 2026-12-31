@@ -25,7 +25,7 @@ No application behavior, dependency or schema change is planned. Use a dedicated
 | C01–C03 | Config startup-validation and canonical parser tests from144; rerun in backend suite |
 | C04–C05 | Five synthetic Compose configuration checks; primary origin retained for alias-only production settings |
 | C06 | Every runtime request also carries forged forwarding host fields; they never rescue absent/foreign signals;144 unit test covers Referer/Host too |
-| I01–I03 | Runtime no-session/expired/invalid-cookie probes, accepted foreign/missing resource404, generic source403, exact snapshots;144 counting body/resolver tests remain green |
+| I01–I03 | Runtime no-session/expired/invalid-cookie probes; owner/foreign/expired/invalid/missing sessions with existing/absent resources on every write; accepted foreign/missing resource404, generic source403, exact snapshots;144 counting body/resolver tests remain green |
 | I04 | Actual write controls, edit success/stale409/negative money400 and same-key replay identity; direct and built proxy |
 | I05–I06 | Authenticated multipart write succeeds in both layers; missing/foreign/invalid source cases refuse without synthesized trust |
 | I07 | Native browser sign-up via Better Auth; existing proxy auth-routing tests and full212 browser baseline |

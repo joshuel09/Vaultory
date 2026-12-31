@@ -142,10 +142,16 @@ func TestOriginRuntimeMatrix(t *testing.T) {
 			t.Run(layer+"/"+operation, func(t *testing.T) {
 				h := newHarnessAt(t, os.Getenv("VAULTORY_TEST_ORIGIN_BIND"))
 				cookie := h.sessionFor(t, "")
+				expiredCookie := h.sessionFor(t, "second")
+				if _, err := pool.Exec(context.Background(), `UPDATE "session" SET "expiresAt"=now()-interval '1 hour' WHERE "userId"=$1`, h.userB); err != nil {
+					t.Fatal("expired session fixture failed")
+				}
+				foreignCookie := h.sessionFor(t, "second")
+
 				image := decode(t, upload(t, h, "fixture.jpg", "", jpegBytes(t, 32, 32), cookie))["id"].(string)
 				added := decode(t, postJSON(t, h, `{"submissionKey":"origin-existing","name":"Origin fixture","collectionStatus":"owned","imageId":"`+image+`"}`, cookie))
 				id := added["id"].(string)
-				sensitive = append(sensitive, cookie.Value, id, h.imagePath)
+				sensitive = append(sensitive, cookie.Value, foreignCookie.Value, expiredCookie.Value, id, h.imagePath)
 				if operation == "restore" || operation == "permanent" {
 					req, _ := http.NewRequest("DELETE", h.server.URL+"/api/collectibles/"+id, nil)
 					resp := h.do(t, req, cookie)
@@ -254,6 +260,23 @@ func TestOriginRuntimeMatrix(t *testing.T) {
 					})
 				}
 
+				// I03: every write, valid/expired/invalid/missing session, and existing/absent
+				// resource. A foreign collector's live session makes the existing ID private.
+				targets := []string{path}
+				if strings.Contains(path, id) {
+					targets = append(targets, strings.Replace(path, id, "00000000-0000-0000-0000-000000000000", 1))
+				}
+				for _, target := range targets {
+					for _, acting := range []*http.Cookie{cookie, foreignCookie, expiredCookie, nil, {Name: "better-auth.session_token", Value: "invalid-fixture"}} {
+						status, body, _ := sourceRequest(t, client, base, method, target, payload, contentType, acting, sourceCase{origins: []string{"http://source-private-canary.test"}, sites: []string{"same-origin"}})
+						if status != 403 || strings.TrimSpace(string(body)) != `{"error":{"code":"invalid_origin","message":"This request could not be verified. Refresh the page and try again."}}` {
+							t.Fatal("I03 source refusal depended on session/resource")
+						}
+					}
+				}
+				if !reflect.DeepEqual(baseline, snapshotRuntime(t, h)) {
+					t.Fatal("I03 refusals changed application state")
+				}
 				if operation == "create" {
 					accepted := sourceCase{origins: []string{"http://vaultory.test"}}
 					for _, method := range []string{"GET", "HEAD", "OPTIONS"} {
