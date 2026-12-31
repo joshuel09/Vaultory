@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -25,7 +26,7 @@ type sourceCase struct {
 }
 
 func runtimeSourceCases() []sourceCase {
-	a, b := "http://vaultory.test", "http://other.test"
+	a, b := "http://vaultory.test", "http://source-private-canary.test"
 	cases := []sourceCase{
 		{"P01", []string{a}, []string{"same-origin"}, true}, {"P02", []string{a}, nil, true}, {"P03", nil, []string{"same-origin"}, true},
 		{"P04", nil, nil, false}, {"P05", []string{b}, []string{"same-origin"}, false}, {"P06", []string{b}, nil, false}, {"P07", []string{"null"}, []string{"same-origin"}, false},
@@ -183,6 +184,28 @@ func TestOriginRuntimeMatrix(t *testing.T) {
 					base = os.Getenv("VAULTORY_TEST_ORIGIN_PROXY")
 				}
 				client := &http.Client{Timeout: 15 * time.Second}
+
+				if layer == "built-proxy" {
+					ready := false
+					for attempt := 0; attempt < 50; attempt++ {
+						req, err := http.NewRequest("POST", base+"/api/origin-probe", nil)
+						if err != nil {
+							t.Fatal("proxy probe construction failed")
+						}
+						resp, err := client.Do(req)
+						if err == nil {
+							resp.Body.Close()
+							if resp.StatusCode == 403 {
+								ready = true
+								break
+							}
+						}
+						time.Sleep(100 * time.Millisecond)
+					}
+					if !ready {
+						t.Fatal("built proxy did not become ready")
+					}
+				}
 				baseline := snapshotRuntime(t, h)
 				for _, c := range runtimeSourceCases() {
 					t.Run(c.id, func(t *testing.T) {
@@ -203,7 +226,7 @@ func TestOriginRuntimeMatrix(t *testing.T) {
 							if strings.TrimSpace(string(body)) != expectedBody || headers.Get("Cache-Control") != "no-store" {
 								t.Fatal("refusal envelope/cache mismatch")
 							}
-							vary := strings.ToLower(headers.Get("Vary"))
+							vary := strings.ToLower(strings.Join(headers.Values("Vary"), ","))
 							if !strings.Contains(vary, "origin") || !strings.Contains(vary, "sec-fetch-site") || headers.Get("X-Content-Type-Options") != "nosniff" {
 								t.Fatal("refusal lost variance/security headers")
 							}
@@ -213,11 +236,77 @@ func TestOriginRuntimeMatrix(t *testing.T) {
 						}
 					})
 				}
+
+				if operation == "create" {
+					accepted := sourceCase{origins: []string{"http://vaultory.test"}}
+					for _, method := range []string{"GET", "HEAD", "OPTIONS"} {
+						status, _, _ := sourceRequest(t, client, base, method, "/api/origin-missing", nil, "", nil, sourceCase{origins: []string{"http://source-private-canary.test"}})
+						if status != 404 {
+							t.Fatal("P24 safe method did not preserve routing")
+						}
+					}
+					for _, probe := range []struct {
+						method, path string
+						status       int
+					}{{"PATCH", "/api/collectibles", 405}, {"POST", "/api/origin-missing", 404}} {
+						status, _, _ := sourceRequest(t, client, base, probe.method, probe.path, nil, "", nil, accepted)
+						if status != probe.status {
+							t.Fatal("P25 accepted source did not preserve routing")
+						}
+					}
+					status, _, _ := sourceRequest(t, client, base, "POST", "/api/origin-missing", nil, "", cookie, sourceCase{})
+					if status != 403 {
+						t.Fatal("P26 unknown unsafe path escaped source guard")
+					}
+					foreign := h.sessionFor(t, "second")
+					for _, resource := range []string{id, "00000000-0000-0000-0000-000000000000"} {
+						status, _, _ := sourceRequest(t, client, base, "PUT", "/api/collectibles/"+resource, []byte(`{"expectedVersion":1,"name":"Hidden fixture","collectionStatus":"owned"}`), "application/json", foreign, accepted)
+						if status != 404 {
+							t.Fatal("I02 accepted source exposed private resource")
+						}
+					}
+					if _, err := pool.Exec(context.Background(), `UPDATE "session" SET "expiresAt"=now()-interval '1 hour' WHERE "userId"=$1`, h.userB); err != nil {
+						t.Fatal("expired session fixture failed")
+					}
+					status, _, _ = sourceRequest(t, client, base, method, path, payload, contentType, foreign, accepted)
+					if status != 401 {
+						t.Fatal("I01 expired session was accepted")
+					}
+					for _, acting := range []*http.Cookie{nil, foreign, {Name: "better-auth.session_token", Value: "invalid-fixture"}} {
+						status, body, _ := sourceRequest(t, client, base, method, path, payload, contentType, acting, sourceCase{})
+						if status != 403 || !strings.Contains(string(body), `"code":"invalid_origin"`) {
+							t.Fatal("I03 source refusal depended on session")
+						}
+					}
+					if !reflect.DeepEqual(baseline, snapshotRuntime(t, h)) {
+						t.Fatal("routing/session probes changed application state")
+					}
+				}
 				// A valid authenticated request must really mutate the same fixture. This positive control
 				// prevents an inert fixture/invalid payload from making all no-mutation assertions vacuous.
-				status, _, _ := sourceRequest(t, client, base, method, path, payload, contentType, cookie, sourceCase{origins: []string{"http://vaultory.test"}, sites: []string{"same-origin"}})
+				status, positiveBody, _ := sourceRequest(t, client, base, method, path, payload, contentType, cookie, sourceCase{origins: []string{"http://vaultory.test"}, sites: []string{"same-origin"}})
 				if status != success {
 					t.Fatalf("valid write status=%d expected=%d", status, success)
+				}
+
+				if operation == "create" {
+					status, replayBody, _ := sourceRequest(t, client, base, method, path, payload, contentType, cookie, sourceCase{origins: []string{"http://vaultory.test"}})
+					var first, replay map[string]any
+					if json.Unmarshal(positiveBody, &first) != nil || json.Unmarshal(replayBody, &replay) != nil || status != 201 || first["id"] != replay["id"] {
+						t.Fatal("I04 live retry lost identity")
+					}
+				}
+				if operation == "edit" {
+					for _, invalid := range []struct {
+						body   string
+						status int
+					}{{string(payload), 409}, {`{"expectedVersion":2,"name":"Exact money","collectionStatus":"owned","purchasePrice":"-1.00"}`, 400}} {
+						current := snapshotRuntime(t, h)
+						status, _, _ := sourceRequest(t, client, base, method, path, []byte(invalid.body), contentType, cookie, sourceCase{origins: []string{"http://vaultory.test"}})
+						if status != invalid.status || !reflect.DeepEqual(current, snapshotRuntime(t, h)) {
+							t.Fatal("I04 conflict/validation behavior changed")
+						}
+					}
 				}
 				if reflect.DeepEqual(baseline, snapshotRuntime(t, h)) {
 					t.Fatal("positive control did not change stored state")

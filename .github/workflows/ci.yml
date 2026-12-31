@@ -89,6 +89,9 @@ jobs:
       - name: make test
         run: make test
 
+      - name: Isolated production proxy source matrix
+        run: make test-origin-proxy
+
   migrations:
     name: Migrations — up, down, up
     runs-on: ubuntu-latest

@@ -159,3 +159,12 @@ check: ## Validate the compose files without starting anything
 	MAIL_USER=check MAIL_PASSWORD=check \
 		docker compose -f compose.prod.yaml config --quiet
 	@echo "compose.prod.yaml is valid"
+
+# A dedicated project and fixed disposable test database; cleanup never targets the app stack.
+ORIGIN_TEST_COMPOSE = $(COMPOSE) --env-file /dev/null -p vaultory-origin-test -f compose.yaml -f compose.origin-test.yaml --profile test
+.PHONY: test-origin-proxy
+test-origin-proxy: one-stack-per-checkout ## Verify source refusal through the production-built proxy with isolated state snapshots
+	@set -eu; \
+	trap '$(ORIGIN_TEST_COMPOSE) down -v --remove-orphans >/dev/null 2>&1 || true' EXIT; \
+	$(ORIGIN_TEST_COMPOSE) up -d --build origin-proxy; \
+	$(ORIGIN_TEST_COMPOSE) run --rm --use-aliases --build backend-test
