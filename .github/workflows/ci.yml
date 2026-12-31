@@ -89,8 +89,14 @@ jobs:
       - name: make test
         run: make test
 
-      - name: Isolated production proxy source matrix
-        run: make test-origin-proxy
+
+  origin-matrix:
+    name: Origin policy — production proxy matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test-origin-proxy
 
   migrations:
     name: Migrations — up, down, up

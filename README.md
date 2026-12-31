@@ -183,7 +183,7 @@ run and was unchanged.
 
 `make test-origin-proxy` uses its own disposable Compose project, builds the production frontend,
 and runs the source-policy matrix against Go and a throwaway database. It removes only that test
-project and its volumes on exit. The required database CI check runs both commands.
+project and its volumes on exit. A separate visible CI job runs this matrix; the three required merge checks stay unchanged.
 
 Tests that need a real database sit behind a build tag, because the guarantees they check — the
 composite foreign key, submission-key uniqueness under concurrency, `numeric(12,2)` exactness —
@@ -216,6 +216,7 @@ The same suites run again in GitHub Actions, on every pull request and on pushes
 | Backend — vet, build, unit, and the tagged suites type-checked | yes |
 | Frontend — lint, typecheck, unit, build | yes |
 | Backend — integration and contract, via `make test` | yes |
+| Origin policy — production proxy matrix | no, but it runs and is visible |
 | Migrations — up, down, up | no, but it runs and is visible |
 | Authorship — commits carry a noreply address | no, but it runs and is visible |
 | Playwright — desktop, tablet, mobile | no, but it runs and is visible |

@@ -37,3 +37,5 @@ No application behavior, dependency or schema change is planned. Use a dedicated
 `make test` covers direct behavior. `make test-origin-proxy` adds the production Next image and runs both layers with the same fixtures. Native journeys are `npx playwright test tests/e2e/origin-protection.spec.ts` against a running isolated stack.
 
 Next can send more than one Vary header field. Header.Get reads only the first in Go; variance assertions must combine Header.Values rather than reporting a false transport defect. The test also waits for a generic403 through the proxy before starting comparisons, avoiding a cold-server race. Normal domain logs are outside the source-refusal diagnostic assertion.
+
+Review213 corrections: the browser payload satisfies the generated AddCollectibleRequest type. Proxy CI runs in a separate visible, nonrequired job, preserving the three required checks. Each Make invocation selects a unique PID/time project name reused for start/run/cleanup; a real-recipe, stub-Compose concurrent regression test failed on the fixed name and passes after the correction.

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { AddCollectibleRequest } from '@/lib/api/types'
 import { appOrigin, gotoReady, signIn } from './support'
 
 // Browser-generated source evidence must survive the application proxy. APIRequestContext is
@@ -10,7 +11,7 @@ test('native browser writes pass while raw missing/foreign sources are refused',
     submissionKey: `origin-browser-${Date.now()}`,
     name: 'Native origin fixture',
     collectionStatus: 'owned',
-  }
+  } satisfies AddCollectibleRequest
   const outgoing = page.waitForRequest((request) =>
     request.method() === 'POST' && new URL(request.url()).pathname === '/api/collectibles',
   )
