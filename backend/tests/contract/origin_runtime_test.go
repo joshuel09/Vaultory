@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -126,6 +127,20 @@ func sourceRequest(t *testing.T, client *http.Client, base, method, path string,
 }
 
 func TestOriginRuntimeMatrix(t *testing.T) {
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	sensitive := []string{"http://vaultory.test", "http://source-private-canary.test", "Origin fixture", "New origin fixture", "Edited fixture"}
+	t.Cleanup(func() {
+		slog.SetDefault(previous)
+		for _, value := range sensitive {
+			if strings.Contains(logs.String(), value) {
+				t.Error("runtime diagnostics exposed private fixture content")
+				break
+			}
+		}
+	})
+
 	layers := []string{"direct"}
 	if os.Getenv("VAULTORY_TEST_ORIGIN_PROXY") != "" {
 		layers = append(layers, "built-proxy")
@@ -138,6 +153,7 @@ func TestOriginRuntimeMatrix(t *testing.T) {
 				image := decode(t, upload(t, h, "fixture.jpg", "", jpegBytes(t, 32, 32), cookie))["id"].(string)
 				added := decode(t, postJSON(t, h, `{"submissionKey":"origin-existing","name":"Origin fixture","collectionStatus":"owned","imageId":"`+image+`"}`, cookie))
 				id := added["id"].(string)
+				sensitive = append(sensitive, cookie.Value, id, h.imagePath)
 				if operation == "restore" || operation == "permanent" {
 					req, _ := http.NewRequest("DELETE", h.server.URL+"/api/collectibles/"+id, nil)
 					resp := h.do(t, req, cookie)
