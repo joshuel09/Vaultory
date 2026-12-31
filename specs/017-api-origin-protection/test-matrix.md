@@ -1,6 +1,6 @@
 # Origin protection verification matrix
 
-These are required expectations for144/145, not executed tests. Use synthetic origins A=`https://app.example`, B=`https://other.example`. A is configured; explicit default port443 is equivalent. Requests must reach the application: illegal HTTP framing/control bytes may be rejected by net/http before this policy and are not promised403.
+These are the selected expectations for144/145. Executed observations and per-layer limits are in [runtime-verification.md](runtime-verification.md). Use synthetic origins A=`https://app.example`, B=`https://other.example`. A is configured; explicit default port443 is equivalent. Requests must reach the application: illegal HTTP framing/control bytes may be rejected by net/http before this policy and are not promised403.
 
 PASS means source check permits normal routing/session/ownership/validation, not unconditional success. DENY means generic invalid_origin403 and no application mutation. Apply P01–P23 to every current write below, directly and through the built application proxy where meaningful; test duplicate wire fields directly because transports can coalesce them into lists.
 
@@ -70,4 +70,4 @@ Compare actual record fields/versions, queue and file state, not counts alone. D
 | I08 | refusal response/log output | envelope/code/no-store/Vary/security headers; no raw origin/cookie/body/config/private path |
 | I09 | normal landing/auth/gallery/Trash/edit/add/photo flows in real browsers | no functional regression; same-origin writes succeed |
 
-No row is marked passed by143. Record actual per-layer observations and limits in145 before closing102.
+143 recorded expectations only.145 records actual per-layer observations and limits in runtime-verification.md; refer to that evidence before treating a row as executed.

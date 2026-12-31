@@ -166,10 +166,11 @@ used to exclude it went with it. A binary that cannot verify a session refuses t
 
 ## Testing
 
-With Docker, everything is two commands:
+With Docker:
 
 ```bash
 make test        # backend: unit, integration, and contract suites
+make test-origin-proxy     # isolated row/file refusal checks through the production-built proxy
 make up && make test-e2e    # the browser suite against a running stack
 ```
 
@@ -179,6 +180,10 @@ integration harness deletes every collectible, image, and submission before each
 it at your own data would destroy your collection without warning. Verified rather than assumed:
 a development database holding 658 collectibles was counted before and after a full `make test`
 run and was unchanged.
+
+`make test-origin-proxy` uses its own disposable Compose project, builds the production frontend,
+and runs the source-policy matrix against Go and a throwaway database. It removes only that test
+project and its volumes on exit. A separate visible CI job runs this matrix; the three required merge checks stay unchanged.
 
 Tests that need a real database sit behind a build tag, because the guarantees they check — the
 composite foreign key, submission-key uniqueness under concurrency, `numeric(12,2)` exactness —
@@ -211,6 +216,7 @@ The same suites run again in GitHub Actions, on every pull request and on pushes
 | Backend — vet, build, unit, and the tagged suites type-checked | yes |
 | Frontend — lint, typecheck, unit, build | yes |
 | Backend — integration and contract, via `make test` | yes |
+| Origin policy — production proxy matrix | no, but it runs and is visible |
 | Migrations — up, down, up | no, but it runs and is visible |
 | Authorship — commits carry a noreply address | no, but it runs and is visible |
 | Playwright — desktop, tablet, mobile | no, but it runs and is visible |

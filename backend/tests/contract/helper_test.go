@@ -13,6 +13,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -63,9 +64,13 @@ type harness struct {
 	collectorB uuid.UUID
 	userA      string
 	userB      string
+	imagePath  string
+	service    *collection.Service
 }
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T) *harness { return newHarnessAt(t, "") }
+
+func newHarnessAt(t *testing.T, address string) *harness {
 	t.Helper()
 	ctx := context.Background()
 	for _, stmt := range []string{
@@ -81,7 +86,8 @@ func newHarness(t *testing.T) *harness {
 	userA, collectorA := newAccount(t)
 	userB, collectorB := newAccount(t)
 
-	images, err := imagestore.NewFilesystem(t.TempDir())
+	imagePath := t.TempDir()
+	images, err := imagestore.NewFilesystem(imagePath)
 	if err != nil {
 		t.Fatalf("image store: %v", err)
 	}
@@ -97,14 +103,23 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(server.Routes())
+	srv := httptest.NewUnstartedServer(server.Routes())
+	if address != "" {
+		listener, err := net.Listen("tcp", address)
+		if err != nil {
+			t.Fatal("test listener unavailable")
+		}
+		srv.Listener.Close()
+		srv.Listener = listener
+	}
+	srv.Start()
 	t.Cleanup(func() {
 		srv.Close()
 		svc.StopBackground()
 	})
 	return &harness{
 		server: srv, collectorA: collectorA, collectorB: collectorB,
-		userA: userA, userB: userB,
+		userA: userA, userB: userB, imagePath: imagePath, service: svc,
 	}
 }
 
