@@ -14,7 +14,7 @@ Source: `specs/001-add-browse-collectibles/research.md`, section "Deferred, with
 | **WebP renditions** | Go's supported packages decode WebP but cannot encode it, so this needs a cgo-backed dependency. JPEG renditions are adequate and dependency-free | Measurement showing rendition size is a real bottleneck |
 | **Catalog and owned-instance split** | The constitution asks the architecture be *capable* of distinguishing a catalog-level collectible from a collector's owned instance; it does not ask for it now. The step is additive — a nullable reference from `collectibles` to a new catalog table | A requirement for shared metadata, matching, or cross-collector facts about a product |
 | **Currency selection** | Prices are recorded in one currency for all collectors. Adding a `currency` column is additive | Collectors buying in more than one currency |
-| **Rate limiting on upload** | No requirement in this spec. Decoding a 10 MB image is the most expensive thing the service does | Before the feature is exposed publicly |
+| **Rate limiting on upload** — [specified in feature018](../specs/018-upload-rate-limits/spec.md), not implemented | Decoding a 10 MB image is expensive.103/146 select the policy; durable enforcement147 and recovery verification148 remain pending | Before the feature is exposed publicly; specification alone does not meet this trigger |
 | **A persisted appearance toggle** | Dark is the default and light follows the system preference. A manual override is additive once both palettes exist | A collector asking to override their system setting |
 
 ## From the specification
